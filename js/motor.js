@@ -44,6 +44,7 @@ function dano(alvo, v, de, o = {}) {
   const time = de ? de.time : 'e'; if (time === alvo.time) return 0; const cp = centro(alvo), op = o.o || (de && centro(de));
   if (alvo.time === 'h' && op && !o.fura) { const w = barreira(op, cp, 'e'); if (w) { bateBarr(w, v, cp); return 0; } }
   if (de) { v *= val(de, 'dmg'); if (de.time === 'h' && de !== G.ctrl && de.tipo === 'heroi' && !o.bruto) v *= .62; if (de.time === 'e') v *= G.dif || 1; }
+  if (alvo.bloq && time === 'h' && op && alvo.bloq(v, op)) return 0; // escudo dos cavaleiros
   if (alvo.st.vib > 0) v *= 1.6; // marca de vibranium da Shurick
   if (alvo.st.vuln > 0) v *= 1 + (alvo.st.vulnK || .05); v *= val(alvo, 'def');
   if (alvo.reflete > 0 && de && de.time === 'h') { FX.anel(cp, '#b06cff', 1.6, .3, cp.y); if (de.tipo === 'heroi' && G.t > (de.refT || 0)) { de.refT = G.t + .5; FX.raio(cp, centro(de), '#b06cff', .05, .2, .3); alvo.reflete2 = 1; dano(de, Math.min(26, v * .35 + 5), alvo, { fura: true }); } return 0; }
@@ -59,7 +60,7 @@ function cura(alvo, v, de) { if (!alvo || alvo.caido || alvo.fora) return; const
 function morre(u, de) {
   if (u.tipo === 'heroi') { u.caido = true; u.lev = 0; u.st = {}; u.dash = null; if (u.voltar) u.voltar(true); FX.fumaca(u.pos, '#4a4a50', 5, 1, 1); if (G.aoCair) G.aoCair(u); return; }
   u.morto = true;
-  if (u.tipo === 'soldado') { if (!u.amigo && G.ativo && de && de.tipo === 'heroi' && !de.caido) cura(de, 16); const c = centro(u); for (let i = 0; i < 14; i++) FX.aura({ x: c.x, y: c.y, z: c.z }, u.amigo ? '#ff4030' : '#a24bff', .55, .26, rnd(.4, 2.4), rnd(.5, 1.1)); FX.luz(c, '#a24bff', 2.5, .3); Som.toca('magia', .5); G.cenaR.remove(u.rig.g); solta(u.rig); G.sold = G.sold.filter(s => s !== u); G.us = G.us.filter(s => s !== u); G.mortes = (G.mortes || 0) + 1; }
+  if (u.tipo === 'soldado') { if (!u.amigo && G.ativo && de && de.tipo === 'heroi' && !de.caido) cura(de, 16); const c = centro(u), cM = u.corM || '#a24bff'; if (u.aoMorrer && !u.amigo) u.aoMorrer(); for (let i = 0; i < 14; i++) FX.aura({ x: c.x, y: c.y, z: c.z }, u.amigo ? '#ff4030' : cM, .55, .26, rnd(.4, 2.4), rnd(.5, 1.1)); FX.luz(c, cM, 2.5, .3); Som.toca('magia', .5); G.cenaR.remove(u.rig.g); solta(u.rig); G.sold = G.sold.filter(s => s !== u); G.us = G.us.filter(s => s !== u); G.mortes = (G.mortes || 0) + 1; }
   if (u === G.vil && G.aoVencer) G.aoVencer();
 }
 function area(p, r, v, de, o = {}) { const L = []; for (const e of inimigos(de)) { const d = distXZ(p, e.pos); if (d < r + e.r && Math.abs((p.y || 0) - e.pos.y) < Math.max(3.4, r)) { const q = dano(e, v * (o.cai ? 1 - .5 * clamp(d / r) : 1), de, Object.assign({ eo: p, o: o.semBarr ? null : v3(p.x, 1, p.z) }, o)); if (o.fn) o.fn(e); L.push(e); } } return L; }
@@ -94,14 +95,14 @@ function passoProj(dt, dtE, dtV = dtE) {
         b.hit.add(e); if (e.time === b.time) { cura(e, b.cura, b.de); FX.anel(centro(e), '#6dffb0', .9, .3, centro(e).y); b.fim = true; break; }
         const cab = b.pos.y > e.pos.y + e.alt * .82; if (!b.explR) { dano(e, b.dmg * (cab && b.cabeca ? b.cabeca : 1), b.de, { emp: b.emp, crit: cab && b.cabeca, o: a }); if (b.fn) b.fn(e, b); Som.toca(b.som || 'soco', .35); } if (!b.atravessa || b.explR) { fimP(b, b.pos, e); break; } FX.faiscas(b.pos, b.cor, 6, 4, .3, .12);
       }
-      if (b.fim) break; if (b.pos.y < .06 || (!b.fantasma && noObst(b.pos.x, b.pos.y, b.pos.z)) || (G.cena.teto && b.pos.y > G.cena.teto + .5)) { if (b.pos.y < .06) b.pos.y = .1; fimP(b, b.pos); }
+      if (b.fim) break; if (b.pos.y < .06 && !semPiso(b.pos.x, b.pos.z) || (!b.fantasma && noObst(b.pos.x, b.pos.y, b.pos.z)) || (G.cena.teto && b.pos.y > G.cena.teto + .5)) { if (b.pos.y < .06 && !semPiso(b.pos.x, b.pos.z)) b.pos.y = .1; fimP(b, b.pos); }
     }
     b.m.position.copy(b.pos); if (b.gira) b.m.rotateY(b.gira * t); else if (b.vel.lengthSq() > .1) b.m.lookAt(b.pos.clone().add(b.vel)); b.rt -= t; if (b.rt <= 0 && b.rastro) { b.rt = b.rastro; FX.aura(b.pos, b.cor, .04, (b.tam || .13) * 2.4, 0, .22, .7); if (b.fumo) FX.fumaca(b.pos, '#77757c', 1, .35, .6, .2, .3); } if (b.passo) b.passo(b, t); if (b.vida <= 0 && !b.fim) { if (b.explR) fimP(b, b.pos); else b.fim = true; }
   }
   G.proj = G.proj.filter(b => { if (b.fim) G.cenaR.remove(b.m); return !b.fim; });
 }
 function raioReto(u, o) { // acerto instantâneo
-  const a = o.de || mao(u, o.mao), d = dirMira(u, a); let L = o.alc || 40; for (let s = .5; s < L; s += .4) { const x = a.x + d.x * s, y = a.y + d.y * s, z = a.z + d.z * s; if (y < 0 || noObst(x, y, z)) { L = s; break; } }
+  const a = o.de || mao(u, o.mao), d = dirMira(u, a); let L = o.alc || 40; for (let s = .5; s < L; s += .4) { const x = a.x + d.x * s, y = a.y + d.y * s, z = a.z + d.z * s; if (y < 0 && !semPiso(x, z) || noObst(x, y, z)) { L = s; break; } }
   const es = []; for (const e of inimigos(u)) { const c = centro(e), t = c.clone().sub(a).dot(d); if (t < 0 || t > L + 1) continue; const q = a.clone().addScaledVector(d, t), y = clamp(q.y, e.pos.y + .1, e.pos.y + e.alt), D = Math.hypot(q.x - e.pos.x, q.z - e.pos.z, q.y - y); if (D < e.r + (o.larg || .15)) es.push({ e, t, cab: q.y > e.pos.y + e.alt * .82 }); } es.sort((x, y) => x.t - y.t);
   for (const h of o.fura ? es : es.slice(0, 1)) { dano(h.e, o.dmg * (h.cab && o.cabeca ? o.cabeca : 1), u, { crit: h.cab && o.cabeca, emp: o.emp }); if (o.fn) o.fn(h.e); } if (!o.fura && es[0]) L = Math.min(L, es[0].t);
   const b = a.clone().addScaledVector(d, L); if (o.vis !== 0) (o.vis || ((x, y) => FX.feixe(x, y, o.cor, o.w || .04, .12)))(a, b); FX.faiscas(b, o.cor || '#fff', 5, 3, .25, .1); return { a, b, es };
@@ -120,8 +121,11 @@ function empurraObst(u) {
   const L = G.cena.lim; for (const o of G.cena.obst) { if (u.pos.y > o.h - .3) continue; const dx = u.pos.x - o.x, dz = u.pos.z - o.z; if (dx * dx + dz * dz > (o.R + u.r) * (o.R + u.r)) continue; if (o.r) { const d = Math.hypot(dx, dz) || .01, k = o.r + u.r - d; if (k > 0) { u.pos.x += dx / d * k; u.pos.z += dz / d * k; u.enc = 1; } } else { const lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c, px = o.hx + u.r - Math.abs(lx), pz = o.hz + u.r - Math.abs(lz); if (px > 0 && pz > 0) { let ax = 0, az = 0; if (px < pz) ax = px * Math.sign(lx || 1); else az = pz * Math.sign(lz || 1); u.pos.x += ax * o.c + az * o.s; u.pos.z += -ax * o.s + az * o.c; u.enc = 1; } } }
   u.pos.x = clamp(u.pos.x, -L[0], L[0]); u.pos.z = clamp(u.pos.z, -L[1], L[1]);
 }
-function chaoEm(u) { let y = 0; for (const o of G.cena.obst) if (o.h < 3.2 && u.pos.y >= o.h - .35) { const dx = u.pos.x - o.x, dz = u.pos.z - o.z; if (dx * dx + dz * dz > (o.R + .2) * (o.R + .2)) continue; if (o.r ? Math.hypot(dx, dz) < o.r : Math.abs(dx * o.c - dz * o.s) < o.hx + .15 && Math.abs(dx * o.s + dz * o.c) < o.hz + .15) y = Math.max(y, o.h); } return y; }
+// Na DLC existe o vazio: G.cena.piso(x, z) diz se há chão. Fora dele, quem está a pé cai.
+const semPiso = (x, z) => !!(G.cena.piso && !G.cena.piso(x, z));
+function chaoEm(u) { let y = G.cena.piso && (u.pos.y < -.6 || semPiso(u.pos.x, u.pos.z)) ? -60 : 0; for (const o of G.cena.obst) if (o.h < 3.2 && u.pos.y >= o.h - .35) { const dx = u.pos.x - o.x, dz = u.pos.z - o.z; if (dx * dx + dz * dz > (o.R + .2) * (o.R + .2)) continue; if (o.r ? Math.hypot(dx, dz) < o.r : Math.abs(dx * o.c - dz * o.s) < o.hx + .15 && Math.abs(dx * o.s + dz * o.c) < o.hz + .15) y = Math.max(y, o.h); } return y; }
 function move(u, dir, dt) { // dir: desejo de movimento (0..1)
+  if (G.cena.desvia) dir = G.cena.desvia(u, dir);
   const s = u.st, preso = s.stun > 0 || s.root > 0 || u.caido || u.trava > 0; let v = u.velB * val(u, 'spd') * (s.slow > 0 ? 1 - (s.slowK || .4) : 1); if (u.trava > 0) u.trava -= dt;
   if (u.dash) { const d = u.dash; d.t -= dt; u.vel.x = d.v.x; u.vel.z = d.v.z; if (d.v.y) u.vel.y = d.v.y, d.v.y = 0; if (d.passo) d.passo(dt); if (d.t <= 0) { u.dash = null; u.vel.multiplyScalar(.3); if (d.fim) d.fim(); } }
   else { const k = u.pos.y > .3 && !u.prancha && !u.voa ? 4 : 11, tx = preso ? 0 : dir.x * v, tz = preso ? 0 : dir.z * v; u.vel.x = damp(u.vel.x, tx, k, dt); u.vel.z = damp(u.vel.z, tz, k, dt); }

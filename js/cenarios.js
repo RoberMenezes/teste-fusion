@@ -13,7 +13,7 @@ function matCena(piso = 0, forca = .5) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mat;varying vec3 vMt;varying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt=mat;vWp=(modelMatrix*vec4(position,1.)).xyz;vWn=normalize(mat3(modelMatrix)*normal);');
     s.fragmentShader = '#define PISO ' + piso + '\n' + s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMt;varying vec3 vWp;varying vec3 vWn;uniform float uT;uniform float uF;' + GLSL_RUIDO)
       .replace('#include <color_fragment>', `#include <color_fragment>
-vec3 aw=abs(vWn);vec2 uvw=aw.y>.6?vWp.xz:(aw.x>aw.z?vWp.zy:vWp.xy);bool chao=vWn.y>.7&&vWp.y<.12;
+vec3 aw=abs(vWn);vec2 uvw=aw.y>.6?vWp.xz:(aw.x>aw.z?vWp.zy:vWp.xy);bool chao=PISO<9&&vWn.y>.7&&vWp.y<.12;
 float g1=fbm(uvw*.55),g2=n2(uvw*9.),junta=0.,poca=0.,rr=1.;
 float suj=smoothstep(.35,.75,g1);diffuseColor.rgb*=mix(1.08,.62,suj)*(.88+.24*g2);
 if(chao){

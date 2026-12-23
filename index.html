@@ -6,14 +6,14 @@
 <meta name="claude:search" content="Jogo hero shooter 3D em português. Monte uma equipe de 4 heróis e enfrente The Five Purples em cinco fases por Nova York: metrô, Central Park, porto do Brooklyn, Harry's Company e Times Square.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
 <canvas id="tela" aria-label="Jogo"></canvas><canvas id="num" aria-hidden="true"></canvas>
 <div id="barras" aria-hidden="true"></div><div id="luneta" hidden></div>
-<section id="menu" class="tl"><div class="titulo"><h1>Teste Fusion<small>O Jogo</small></h1><p id="est">Carregando os heróis…</p><div class="bts" id="menuB" hidden><button class="bt pri" id="bNovo">Novo jogo</button><button class="bt" id="bCont" hidden>Continuar</button><button class="bt" id="bAjuda">Como jogar</button></div></div></section>
-<section id="selecao" class="tl" hidden><header><h2>Escolha sua equipe</h2><p>Quatro heróis. Você começa com o último escolhido.</p></header><div id="grade" role="group" aria-label="Heróis"></div><aside id="ficha"></aside><footer><div id="vagas"></div><button class="bt pri" id="bConf" disabled>Confirmar equipe</button><p>A equipe vale até o fim do jogo e não pode ser trocada.</p></footer></section>
+<section id="menu" class="tl"><div class="titulo"><h1>Teste Fusion<small>O Jogo</small></h1><p id="est">Carregando os heróis…</p><div class="bts" id="menuB" hidden><button class="bt pri" id="bNovo">Novo jogo</button><button class="bt" id="bCont" hidden>Continuar</button><button class="bt" id="bAjuda">Como jogar</button></div><button id="bDlc" hidden><canvas id="plF" width="1160" height="300" aria-hidden="true"></canvas><canvas id="plC" width="290" height="75" aria-hidden="true"></canvas><span class="plT">Imperialismo Interdimensional</span><span class="plL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Vença o Void para desbloquear</span></button></div></section>
+<section id="selecao" class="tl" hidden><header><h2 id="selT">Escolha sua equipe</h2><p>Quatro heróis. Você começa com o último escolhido.</p></header><div id="grade" role="group" aria-label="Heróis"></div><aside id="ficha"></aside><footer><div id="vagas"></div><button class="bt pri" id="bConf" disabled>Confirmar equipe</button><p id="selP">A equipe vale até o fim do jogo e não pode ser trocada.</p></footer></section>
 <section id="mapa" class="tl" hidden><div id="mapaS"></div><div class="mtx"><p id="mN"></p><h2 id="mT"></h2><p id="mV"></p><button class="bt pri" id="bFase">Ir para a fase</button></div></section>
 <div id="hud" hidden>
  <div id="vil"><div class="vl"><b id="vNome"></b><span id="vTit"></span></div><div class="bar"><i id="vAt"></i><i id="vVida"></i><i id="vEsc"></i><em></em></div></div>
@@ -34,6 +34,6 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="js/base.js"></script><script src="js/efeitos.js"></script><script src="js/modelos.js"></script><script src="js/cenarios.js"></script><script src="js/motor.js"></script><script src="js/herois.js"></script><script src="js/viloes.js"></script><script src="js/falas.js"></script><script src="js/jogo.js"></script>
+<script src="js/base.js"></script><script src="js/efeitos.js"></script><script src="js/modelos.js"></script><script src="js/cenarios.js"></script><script src="js/motor.js"></script><script src="js/herois.js"></script><script src="js/viloes.js"></script><script src="js/falas.js"></script><script src="js/dlc-mundo.js"></script><script src="js/dlc.js"></script><script src="js/jogo.js"></script>
 </body>
 </html>

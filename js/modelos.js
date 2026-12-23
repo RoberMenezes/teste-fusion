@@ -544,6 +544,11 @@ function anima(u, dt) {
       if (pa === 'rifle') { s('aD', alvo + .25, .1, .05); s('bD', -.25); s('aE', alvo + .15, -.65, 0); s('bE', -.45); s('tronco', 0, -.25); s('cabeca', 0, .2); }
       if (pa === 'duas') { s('aD', alvo + .05, .12, 0); s('bD', -.1); s('aE', alvo + .05, -.12, 0); s('bE', -.1); }
       if (pa === 'escudo') { s('aE', alvo + .1, -.35, .1); s('aD', alvo + .1, .35, -.1); s('bE', -.35); s('bD', -.35); s('cE', -.45); s('cD', .35); s('pE', .6); s('pD', .4); hy -= .04; }
+      if (pa === 'guarda') { s('aE', -.5, 0, .2); s('bE', -1.05, 0, -1.4); s('aD', -.35, 0, -.35); s('bD', -1.25); s('tronco', .1, -.12); s('cabeca', .05); }
+      if (pa === 'agarra') { s('aE', -3.02, 0, .1); s('aD', -3.02, 0, -.1); s('bE', -.05); s('bD', -.05); s('cabeca', -.75); s('tronco', -.08); s('cE', .12, 0, .1); s('cD', -.1, 0, -.1); s('pE', .3); s('pD', .5); }
+      if (pa === 'puxa') { s('quadril', -.2); s('tronco', .06); s('aE', alvo + .12, -.16, 0); s('aD', alvo + .12, .16, 0); s('bE', -.1); s('bD', -.1); s('cE', -.62, 0, .12); s('cD', -.12, 0, -.14); s('pE', .42); s('pD', .5); hy = .88; }
+      if (pa === 'relo') { s('aE', -1.05, 0, -.12); s('bE', -1.25, 0, -.75); s('aD', -.2, 0, -.15); s('bD', -.5); s('cabeca', .34, .16); }
+      if (pa === 'ceu') { s('aD', -2.6, 0, -.5); s('aE', -2.6, 0, .5); }
       if (pa === 'carga') { s('aD', .7, 0, -.35); s('bD', -1.9); s('aE', -1, 0, .3); s('bE', -.9); s('tronco', .15, -.75); s('cE', -.6); s('cD', .45); s('pE', .8); s('pD', .4); hy -= .08; }
       if (pa === 'guitarra') { const w = Math.sin(u.fas * 5); s('aD', -.55 + w * .25, 0, -.25); s('bD', -1.5); s('aE', -.95, 0, .75); s('bE', -1.05); s('tronco', -.1 + w * .05, 0); s('cabeca', w * .16); }
       if (pa === 'fala') { const w = Math.sin(f * 1.3); s('aD', -.5 + w * .12, 0, -.2); s('bD', -1.15 + w * .2); }

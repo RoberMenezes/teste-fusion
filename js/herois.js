@@ -345,7 +345,7 @@ function passoHeroi(u, dt) {
   const e = d.e; if (e && e.usos) { if (u.usosE === undefined) u.usosE = e.usos; if (u.usosE < e.usos && u.cd.e <= 0) { u.usosE++; if (u.usosE < e.usos) u.cd.e = e.cd; } }
   if (u.id === 'clock') { u.hist = u.hist || []; u.hT = (u.hT || 0) - dt; if (u.hT <= 0) { u.hT = .2; u.hist.push({ p: u.pos.clone(), v: u.vida }); if (u.hist.length > 20) u.hist.shift(); } }
 }
-function novoHeroi(id, pos, yaw) { const d = H[id], u = novoU({ id, tipo: 'heroi', time: 'h', nome: d.nome, cor: d.cor, papel: d.papel, vida: VIDA[d.papel], max: VIDA[d.papel], velB: d.velB || 6.7, pos: pos.clone(), yaw, el: d.el ? 'fogo' : undefined }); u.cd.x = d.el ? 0 : CARGA[d.papel]; if (d.aoDano) u.aoDano = v => d.aoDano(u, v); poeRig(u, criaRig(u)); return u; }
+function novoHeroi(id, pos, yaw) { const d = H[id], u = novoU({ id, tipo: 'heroi', time: 'h', nome: d.nome, cor: d.cor, papel: d.papel, vida: VIDA[d.papel], max: VIDA[d.papel], velB: d.velB || 6.7, pos: pos.clone(), yaw, el: d.el ? 'fogo' : undefined }); u.cd.x = d.el ? 0 : CARGA[d.papel]; if (d.aoDano) u.aoDano = v => d.aoDano(u, v); poeRig(u, G.rigPronto && G.rigPronto(id) || criaRig(u)); return u; }
 // lobos da Planta: correm até o inimigo e mordem; a aura cura quem está perto
 function passoLobo(c, dt) {
   const L0 = inimigos(c).filter(e => !(e.reflete > 0) && distXZ(e.pos, c.pos) < 30), oc = e => G.us.reduce((n, x) => n + (x.lobo && x !== c && x.alvo === e ? 1 : 0), 0); c.tt = (c.tt || 0) - dt; c.ta -= dt;
@@ -359,6 +359,7 @@ function passoLobo(c, dt) {
 function passoClones(dt) { for (const c of G.us.filter(x => x.tipo === 'clone')) { if (c.lobo) { passoLobo(c, dt); continue; } const a = prox(c, 40); c.ta -= dt; if (a) { const v = a.pos.clone().sub(c.pos).setY(0), L = v.length(); c.yaw = Math.atan2(v.x, v.z); c.mira = centro(a); v.normalize(); move(c, L > 7 ? v : L < 4 ? v.multiplyScalar(-1) : v3(v.z * .4, 0, -v.x * .4), dt); if (c.ta <= 0) { c.ta = .7; anda(c, 'lancaD', .26); tiro(c, { cor: '#9fdcff', tam: .13, v: 30, dmg: 13 }); } } else move(c, v3(), dt); visual(c, dt); if (G.t > c.fimC) { c.morto = true; FX.fumaca(centro(c), '#101018', 8, .9, .8, 1.4, .8); G.cenaR.remove(c.rig.g); solta(c.rig); } } G.us = G.us.filter(x => !(x.tipo === 'clone' && x.morto)); }
 // ===== Companheiros controlados pelo computador =====
 function iaHeroi(u, dt) {
+  if (G.cena.segue) { const s = G.cena.segue(u); if (s) return s; }
   const I = u.ia; I.t = (I.t || 0) - dt; const ks = kit(u), alc = u.giraT || u.tro > G.t || u.mart > G.t ? 2.2 : u.golem ? 4.5 : u.laser ? 12 : ks.alc || def(u).alc || 8, out = v3(); let alvo = I.alvo; if (I.t <= 0 || !alvo || alvo.morto || alvo.time === 'h' || alvo.some) { I.t = rnd(.5, .9); I.lado = Math.random() < .3 ? -(I.lado || 1) : I.lado || 1; const s = prox(u, alc < 4 ? 9 : 15); alvo = G.vil && !G.vil.some && !(G.vil.reflete > 0) && (!s || s === G.vil || Math.random() < .5) ? G.vil : s || prox(u, 99); I.alvo = alvo; }
   // curar com tiro
   let ferido = null; if (def(u).papel === 'Suporte' && !u.forma) { for (const h of vivos()) if (h !== u && h.vida / h.max < .72 && (!ferido || h.vida / h.max < ferido.vida / ferido.max)) ferido = h; if (u.id === 'hyneon') ferido = null; }

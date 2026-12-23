@@ -174,7 +174,23 @@ const MODELO = {
         }
         if (el === 'planta') for (let i = 0; i < 9; i++) { const a = lerp(-2.4, 2.4, i / 8) + Math.PI / 2; M.tronco.add(mecha(v3(Math.cos(a) * .08, .46, Math.sin(a) * .075), v3(Math.cos(a), .55, Math.sin(a)), .12, .026, .5), T('#58b03a', .65)); }
         if (el === 'solar') { rig.novoProp('esfera', 'bD', m => { m.add(esfera(18), T('#ff9a2e', .4, 0, 4), { p: [0, -.45, .06], s: .055 }); }); rig.novoProp('espada', 'bD', m => { m.add(loft([[0, .022, .01], [.9, .03, .008], [1.15, .002, .002]], { nu: 10, nv: 8, pow: 1.4 }).rotateX(Math.PI / 2), T('#ffc04a', .3, 0, 3.6), { p: [0, -.32, .05] }); m.add(caixa(), T('#e8a020', .3, .9), { p: [0, -.32, .03], s: [.16, .03, .03] }); }, false); }
+        if (el === 'trovao') rig.novoProp('espadaT', 'bD', m => { // lâmina em forma de raio
+          const lam = (k, e) => { const s = new THREE.Shape(); [[-.03, 0], [-.075, .42], [-.005, .4], [-.06, .8], [.01, .78], [.02, 1.32], [.085, .66], [.02, .68], [.085, .28], [.03, .3], [.035, 0]].forEach(([x, y], i) => i ? s.lineTo(x * k, y) : s.moveTo(x * k, y)); return new THREE.ExtrudeGeometry(s, { depth: e, bevelEnabled: false }).translate(0, 0, -e / 2).rotateX(Math.PI / 2); };
+          m.add(lam(1.5, .018), T('#ff2222', .3, 0, 3), { p: [0, -.32, .08] }); m.add(lam(.75, .03), T('#ffc8b8', .3, 0, 3.4), { p: [0, -.32, .1] });
+          m.add(caixa(), T('#2c2c30', .35, .8), { p: [0, -.32, .06], s: [.2, .045, .045] }); m.add(cil(12), T('#17171a', .6), { p: [0, -.32, -.04], s: [.018, .2, .018], r: [Math.PI / 2, 0, 0] }); m.add(esfera(12), T('#ff2222', .3, 0, 3), { p: [0, -.32, -.15], s: .028 });
+        }, false);
+        if (el === 'gelo') rig.novoProp('arcoS', 'bE', m => { // arco especial: maior, com cristais e corda de luz (plano da corda para a frente)
+          const w = 1.05, R = .92, pt = a => v3(0, -.38 + (1 - Math.cos(a)) * R * .7, Math.sin(a) * R);
+          for (let i = 0; i < 14; i++) { const a = pt(lerp(-w, w, i / 14)), b = pt(lerp(-w, w, (i + 1) / 14)), d = b.clone().sub(a), e = .042 - Math.abs(i - 6.5) * .0035; m.add(cil(8), T(i % 3 ? '#8fe4ff' : '#e8fbff', .1, .2, 1.3), { p: a.clone().add(b).multiplyScalar(.5).toArray(), s: [e, d.length() * 1.08, e], q: new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), d.normalize()) }); }
+          for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = pt(s * (.3 + i * .22)); m.add(cone(5), T('#c8f4ff', .08, .1, .9), { p: [a.x, a.y - .07, a.z], s: [.03, .2 - i * .015, .03], r: [Math.PI + s * .35, 0, 0] }); }
+          const a = pt(-w), b = pt(w); m.add(cil(6), T('#ffffff', .3, 0, 3), { p: [0, (a.y + b.y) / 2, 0], s: [.007, a.distanceTo(b), .007], r: [Math.PI / 2, 0, 0] });
+        }, false);
         if (el === 'gelo') rig.novoProp('arco', 'bE', m => { m.add(toro(.03, 22, 2.5), T('#bdf0ff', .1, .2, .9), { p: [0, -.02, 0], s: [.55, .55, .8], r: [Math.PI / 2, 0, 0], q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(v3(0, 0, 1), -Math.PI / 2 - 1.25)) }); });
+        if (el === 'vento') rig.novoProp('martelo', 'bD', m => { // a prancha dobrada vira a cabeça do martelo
+          const az = T('#1a2c5e', .3, .6), lz = T('#7fb0ff', .3, .2, 1.6), ci = T('#c7ccd6', .3, .9); m.add(cil(12), ci, { p: [0, -.34, .42], s: [.026, 1.25, .026], r: [Math.PI / 2, 0, 0] }); m.add(cil(12), T('#17171a', .7), { p: [0, -.34, -.02], s: [.034, .34, .034], r: [Math.PI / 2, 0, 0] });
+          m.add(caixa(), az, { p: [0, -.34, 1.08], s: [.3, .66, .32] }); for (const s of [-1, 1]) { m.add(cil(16, .84), az, { p: [0, -.34 + s * .36, 1.08], s: [.2, s * .14, .2] }); m.add(cil(16), ci, { p: [0, -.34 + s * .435, 1.08], s: [.17, .05, .17] }); m.add(caixa(), lz, { p: [0, -.34 + s * .2, 1.08], s: [.312, .035, .332] }); m.add(esfera(10), T('#9fd0ff', .4, 0, 4), { p: [s * .155, -.34, 1.08], s: .06 }); }
+          m.add(cone(6), ci, { p: [0, -.34, 1.33], s: [.06, .2, .06], r: [Math.PI / 2, 0, 0] });
+        }, false);
         if (el === 'vento') { M.tronco.add(toro(.35, 22), T('#e6ebf2', .9), { p: [0, .48, 0], s: [.085, .08, .1], r: [Math.PI / 2, 0, 0] }); rig.novoProp('cachecol', 'tronco', m => m.add(mecha(v3(.03, .47, -.08), v3(.2, .1, -1), .65, .055, .5, null, 8), T('#e6ebf2', .9))); const b = new Molde(); b.add(loft([[-.62, .05, .02], [-.4, .17, .03], [.4, .17, .03], [.72, .04, .02, .06]], { nu: 26, nv: 18 }).rotateX(Math.PI / 2), p => Math.abs(p.x) < .02 || Math.abs(p.x) > .14 ? T('#7fb0ff', .3, .2, 1.2) : T('#1a2c5e', .3, .6)); for (const x of [-.12, .12]) { b.add(cil(14, .7), T('#c7ccd6', .3, .9), { p: [x, -.03, -.5], s: [.05, .16, .05], r: [Math.PI / 2, 0, 0] }); b.add(esfera(10), T('#9fd0ff', .4, 0, 4), { p: [x, -.03, -.6], s: .035 }); } const mm = b.malha(rig.mat); mm.position.y = -.03; rig.g.add(mm); rig.prop.prancha = mm; }
       }
     });
@@ -438,6 +454,18 @@ const MODELO = {
       extra: (M, r) => { for (const s of [-1, 1]) { M.tronco.add(loft([[-.06, .1, .1], [.03, .085, .1], [.07, .02, .03]], { nu: 20, nv: 8 }), p => Math.abs(p.z) < .01 ? rx : ce, { p: [s * .235, .43, 0], r: [0, 0, s * -.25] }); M.tronco.add(mecha(v3(s * .1, .44, -.05), v3(s * .5, 1, -.2), .17, .05), ce); } r.saia = r.novoProp('manto', 'tronco', m => m.add(loft([[-.85, .36, .16, -.2], [-.4, .26, .13, -.12], [.1, .22, .11, -.07], [.42, .19, .1, -.03]], { nu: 40, nv: 20, a0: Math.PI, a1: TAU, aberto: 1 }), p => p.y < -.81 + zig(p.x, .025, 9) ? rx : T('#1a1722', .8))); }
     });
   },
+  lobo() { // lobo feito de folhas, cipós e galhos
+    const mat = matCorpo(), g = new THREE.Group(), J = {}, fo = ['#3f8f2c', '#56b03a', '#2f7424'].map(c => T(c, .75)), ga = T('#5a4028', .9), br = T('#8dff5a', .4, 0, 2), pel = p => Math.abs(Math.sin(p.z * 17 + Math.sin(Math.atan2(p.x, p.y) * 3) * 1.6)) < .1 ? br : Math.sin(p.z * 31 + p.y * 40) > .5 ? fo[1] : fo[2];
+    const grp = (n, p, x, y, z) => { const a = J[n] = new THREE.Group(); a.position.set(x, y, z); p.add(a); return a; }, mk = (n, fn) => { const m = new Molde(); fn(m); J[n].add(m.malha(mat)); }, lz = (s, o) => loft(s, o).rotateX(Math.PI / 2);
+    grp('corpo', g, 0, .64, 0); mk('corpo', m => { m.add(lz([[-.5, .08, .1], [-.36, .14, .16], [-.05, .13, .14], [.25, .17, .2], [.45, .12, .15]], { nu: 18, nv: 16 }), pel); for (let i = 0; i < 9; i++) for (const s of [-1, 0, 1]) m.add(mecha(v3(s * .07, .13, -.38 + i * .1), v3(s * .7, .55, -1), .2, .04, .3, null, 4), fo[(i + s + 3) % 3]);
+      for (let i = 0; i < 7; i++) m.add(mecha(v3((i - 3) * .012, .03, -.46), v3((i - 3) * .12, .35 + (i % 3) * .14, -1), .52 - Math.abs(i - 3) * .05, .055, -.3, null, 6), fo[i % 3]); });
+    grp('pesc', J.corpo, 0, .06, .38); mk('pesc', m => { m.add(lz([[0, .12, .14], [.16, .1, .12], [.3, .085, .095]], { nu: 14, nv: 8 }), pel); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; m.add(mecha(v3(Math.cos(a) * .1, Math.sin(a) * .11, .12), v3(Math.cos(a), Math.sin(a), -.9), .2, .05, .2, null, 4), fo[i % 3]); } });
+    grp('cab', J.pesc, 0, .02, .28); mk('cab', m => { m.add(lz([[-.08, .09, .08], [.04, .115, .1], [.14, .075, .065], [.3, .045, .035], [.33, .02, .015]], { nu: 16, nv: 14 }), pel); m.add(esfera(8), ga, { p: [0, .02, .33], s: .022 });
+      for (const s of [-1, 1]) { m.add(cone(5), fo[1], { p: [s * .07, .15, -.02], s: [.04, .16, .025], r: [-.15, 0, -s * .2] }); m.add(esfera(8), T('#e8ff5a', .3, 0, 4), { p: [s * .062, .045, .11], s: [.018, .015, .022] }); for (let i = 0; i < 3; i++) m.add(cone(4), T('#f3ecd2', .4), { p: [s * .032, -.045, .17 + i * .045], s: [.009, .045, .009], r: [Math.PI, 0, 0] }); } });
+    grp('mand', J.cab, 0, -.05, .03); mk('mand', m => { m.add(lz([[0, .06, .025], [.14, .045, .02], [.25, .025, .014]], { nu: 12, nv: 8 }), pel); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) m.add(cone(4), T('#f3ecd2', .4), { p: [s * .028, .03, .12 + i * .045], s: [.008, .035, .008] }); });
+    for (const [n, x, z] of [['FE', .11, .3], ['FD', -.11, .3], ['TE', .1, -.34], ['TD', -.1, -.34]]) { grp(n, J.corpo, x, -.04, z); mk(n, m => m.add(loft([[-.3, .035, .04], [-.12, .055, .075], [.06, .06, .09]], { nu: 12, nv: 8 }), pel)); grp(n + '2', J[n], 0, -.28, 0); mk(n + '2', m => { m.add(loft([[-.3, .034, .04], [-.15, .026, .03], [.03, .036, .042]], { nu: 10, nv: 8 }), ga); m.add(esfera(8), fo[2], { p: [0, -.295, .03], s: [.045, .03, .07] }); }); }
+    J.quadril = J.corpo; return { g, J, mat, prop: {}, tipo: 'lobo', alto: .64, esc: 1, pose: {} };
+  },
   drake() { // dragão de quatro patas, sem asas
     const mat = matCorpo(), g = new THREE.Group(), az = T('#7fe3ff', .3, 0, 2.6), os = T('#e3e8ec', .4), pel = p => { const v = Math.sin(p.z * 44) * Math.sin(Math.atan2(p.x, p.y) * 9); return v > .92 ? az : v > .1 ? T('#1c1d24', .35, .3) : T('#0d0e13', .5, .2); }, J = {}, grp = (n, p, x, y, z) => { const a = J[n] = new THREE.Group(); a.position.set(x, y, z); p.add(a); return a; }, mk = (n, fn) => { const m = new Molde(); fn(m); J[n].add(m.malha(mat)); };
     const lz = (s, o) => loft(s, o).rotateX(Math.PI / 2);
@@ -473,9 +501,9 @@ function anima(u, dt) {
   const r = u.rig, J = r.J; if (!J) return; const vel = Math.hypot(u.vel.x, u.vel.z), at = u.an, t = at ? clamp(at.t / at.d) : 0, sw = at ? Math.sin(Math.pow(t, .6) * Math.PI) : 0, P = {};
   const s = (j, x, y = 0, z = 0) => { P[j] = [x, y, z]; };
   u.fas = (u.fas || rnd(6)) + dt * (vel > .4 ? 2.1 + vel * .92 : 1.6); const f = u.fas, S = Math.sin(f), Cc = Math.cos(f), L = clamp(vel / 6), fr = u.frente === undefined ? 1 : u.frente;
-  if (r.tipo === 'drake') {
+  if (r.tipo === 'drake' || r.tipo === 'lobo') {
     const k = L * .6; for (const [n, q] of [['FE', 0], ['TD', 0], ['FD', Math.PI], ['TE', Math.PI]]) { s(n, Math.sin(f * .8 + q) * k); s(n + '2', Math.max(0, Math.cos(f * .8 + q)) * k * 1.2); } s('corpo', Math.sin(f * 1.6) * .03 * L); s('pesc', -.6 - sw * .15 + Math.sin(f * .5) * .04); s('cab', .65 - (u.pitch || 0) * .5); s('mand', at ? .55 : .06);
-    J.corpo.position.y = 1.15 + Math.abs(Math.sin(f * .8)) * .06 * L;
+    J.corpo.position.y = (r.alto || 1.15) + Math.abs(Math.sin(f * .8)) * .06 * L;
   } else {
     let hy = .95, rolo = 0, gira = 0;
     const st = u.st || {};

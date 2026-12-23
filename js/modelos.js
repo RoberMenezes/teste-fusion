@@ -495,6 +495,7 @@ function anima(u, dt) {
       if (pa === 'guitarra') { const w = Math.sin(u.fas * 5); s('aD', -.55 + w * .25, 0, -.25); s('bD', -1.5); s('aE', -.95, 0, .75); s('bE', -1.05); s('tronco', -.1 + w * .05, 0); s('cabeca', w * .16); }
       if (pa === 'fala') { const w = Math.sin(f * 1.3); s('aD', -.5 + w * .12, 0, -.2); s('bD', -1.15 + w * .2); }
       if (pa === 'braco') { s('aE', -2.7, 0, .25); s('bE', -.35); s('tronco', -.1); s('cabeca', -.25); }
+      if (pa === 'tentaculos') { gira = u.girA || 0; s('quadril', .04); s('tronco', .04); s('aE', 0, 0, 1.45); s('aD', 0, 0, -1.45); s('bE', 0); s('bD', 0); s('cabeca', 0); }
       if (pa === 'cruza') { s('aE', -.65, 0, -.42); s('aD', -.6, 0, .42); s('bE', -1.75, 0, -.3); s('bD', -1.75, 0, .3); }
       if (pa === 'joelho') { s('quadril', .1); s('tronco', .34 + Math.sin(f) * .03); s('cabeca', -.2 + Math.sin(f) * .02); s('cE', -1.5, 0, .1); s('pE', 1.45); s('cD', .12); s('pD', 1.62); s('aE', -.55, 0, .1); s('bE', -.7); s('aD', .1, 0, -.15); s('bD', -.2); hy = .54; }
       if (at) switch (at.k) {

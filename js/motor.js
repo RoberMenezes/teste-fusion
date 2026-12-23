@@ -77,7 +77,7 @@ function tiro(u, o) {
 function fimP(b, p, alvo) { b.fim = true; if (b.explR) { FX.explosao(p, b.cor, b.explR); Som.toca('expl', .5); area(p, b.explR, b.explD || b.dmg, b.de, { emp: b.emp, cai: true, fn: b.fn, o: b.oIni }); if (b.time === 'h' || distXZ(p, G.ctrl ? G.ctrl.pos : p) < 12) treme(.12); } else FX.faiscas(p, b.cor, 5, 3.5, .25, .1); if (b.aoFim) b.aoFim(p, alvo); }
 function passoProj(dt, dtE) {
   for (const b of G.proj) {
-    const t = b.time === 'e' ? dtE : dt; if (t <= 0) continue; b.vida -= t; if (b.atraso > 0) { b.atraso -= t; continue; }
+    const t = b.time === 'e' ? dtE : dt; if (t <= 0 || G.congT > 0 && b.time === 'e' && b.de && b.de.tipo === 'soldado') continue; b.vida -= t; if (b.atraso > 0) { b.atraso -= t; continue; }
     if (b.busca && b.alvo && !b.alvo.morto && !b.alvo.caido) { const d = centro(b.alvo).sub(b.pos).normalize(), s = b.vel.length(); b.vel.normalize().lerp(d, 1 - Math.exp(-b.busca * t)).normalize().multiplyScalar(s); }
     if (b.g) b.vel.y -= b.g * t; const n = Math.max(1, Math.ceil(b.vel.length() * t / .5)); 
     for (let i = 0; i < n && !b.fim; i++) {
@@ -135,5 +135,5 @@ function tempos(u, dt) {
 function visual(u, dt) {
   const r = u.rig; if (!r) return; r.g.position.copy(u.pos); u.yawV = u.yawV === undefined ? u.yaw : u.yawV + angDif(u.yawV, u.yaw) * (1 - Math.exp(-16 * dt)); r.g.rotation.y = u.yawV; u.combate = G.ativo && !u.caido; anima(u, dt);
   u.pisca = Math.max(0, (u.pisca || 0) - dt * 7); const f = r.mat.userData.flash.value; const s = u.st;
-  if (u.pisca > 0) f.set(1, .55, .5, u.pisca * .45); else if (u.reflete > 0) f.set(.6, .2, 1, .5 + .3 * Math.sin(G.t * 14)); else if (s.root > 0) f.set(1, .45, .1, .25); else if (s.vuln > 0) f.set(.3, .7, 1, .14); else if (u.brilho) f.set(...u.brilho); else f.w = 0;
+  if (u.pisca > 0) f.set(1, .55, .5, u.pisca * .45); else if (u.reflete > 0) f.set(.6, .2, 1, .5 + .3 * Math.sin(G.t * 14)); else if (s.root > 0) f.set(1, .45, .1, .25); else if (s.vuln > 0) f.set(.3, .7, 1, .14); else if (u.brilho) f.set(...u.brilho); else if (u.mods && u.mods.some(m => m.n === 'soro')) f.set(.35, 1, .2, .16 + .07 * Math.sin(G.t * 10)); else f.w = 0;
 }

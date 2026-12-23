@@ -503,6 +503,7 @@ function anima(u, dt) {
         case 'corteD': s('aD', lerp(-2.3, -.7, suave(t)), lerp(-.8, .9, suave(t)), 0); s('bD', -.35); s('tronco', .1, lerp(-.6, .6, suave(t))); break;
         case 'corteE': s('aE', lerp(-2.3, -.7, suave(t)), lerp(.8, -.9, suave(t)), 0); s('bE', -.35); s('tronco', .1, lerp(.6, -.6, suave(t))); break;
         case 'chute': s('cD', -1.75 * sw); s('pD', .25); s('quadril', -.35 * sw, .6 * sw); s('tronco', -.15); s('aE', -.8, 0, .5); s('bE', -1.3); break;
+        case 'voadora': { const e = suave(clamp((1 - t) * 6)); s('quadril', -.75 * e, .35 * e); s('tronco', -.1 * e, -.2 * e); s('cabeca', .45 * e, -.2 * e); s('cD', -1.05 * e); s('pD', .04); s('cE', -1.1 * e); s('pE', 1.9 * e); s('aD', .5 * e, 0, -.7 * e); s('bD', -.6 * e); s('aE', -.5 * e, 0, .75 * e); s('bE', -1.1 * e); break; }
         case 'lancaD': s('aD', lerp(-2.9, -1.2, suave(t)), 0, -.15); s('bD', lerp(-1.4, -.1, suave(t))); s('tronco', lerp(-.12, .18, t), lerp(-.35, .35, t)); break;
         case 'lancaE': s('aE', lerp(-2.9, -1.2, suave(t)), 0, .15); s('bE', lerp(-1.4, -.1, suave(t))); s('tronco', lerp(-.12, .18, t), lerp(.35, -.35, t)); break;
         case 'magia': s('aD', alvo + .1, .2, -.05); s('bD', -.2 - (1 - sw) * .5); s('aE', alvo + .15, -.2, .05); s('bE', -.2 - (1 - sw) * .5); break;
@@ -512,7 +513,7 @@ function anima(u, dt) {
         case 'giro': gira = t * TAU; s('aE', -.4, 0, 1.3); s('aD', -.4, 0, -1.3); break;
         case 'troca': s('aE', -2.7, 0, .2); s('bE', -.45); s('tronco', -.12); s('cabeca', -.2); break;
       }
-      if (u.dash) { s('quadril', .5); s('tronco', .15); if (!at) { s('aE', .9, 0, .3); s('aD', .9, 0, -.3); } }
+      if (u.dash && !(at && at.k === 'voadora')) { s('quadril', .5); s('tronco', .15); if (!at) { s('aE', .9, 0, .3); s('aD', .9, 0, -.3); } }
       if (st.stun > 0) { s('tronco', .3, Math.sin(f * 3) * .2); s('cabeca', .4, 0, Math.sin(f * 4) * .25); s('aE', .1, 0, .2); s('aD', .1, 0, -.2); s('bE', -.1); s('bD', -.1); }
       if (!P.cabeca || !u.caido && !st.stun && !(at && at.k === 'sopro')) { const c = P.cabeca || [0, 0, 0]; P.cabeca = [c[0] - (u.pitch || 0) * .45, c[1], c[2]]; }
     }

@@ -7,7 +7,12 @@ const vivos = () => G.her.filter(h => !h.caido && !h.fora);
 const aliados = u => G.her.filter(h => !h.caido && !h.fora);
 const centro = u => v3(u.pos.x, u.pos.y + u.alt * .58, u.pos.z);
 const frente = (u, d = 1) => v3(Math.sin(u.yaw) * d, 0, Math.cos(u.yaw) * d);
-const depois = (t, fn, dono) => G.fila.push({ t, fn, dono });
+const depois = (t, fn, dono) => G.fila.push({ t, fn, dono, v: G.quem });
+// Neal (velocista) e Espectro Prime (máquina) não sentem câmera lenta nem tempo parado.
+// G.quem marca o que é do vilão (golpes na fila e zonas), para isso continuar andando sozinho.
+const comoVil = fn => { const a = G.quem; G.quem = 1; try { fn(); } finally { G.quem = a; } };
+const semTempo = () => !!(G.vil && !G.vil.morto && !G.vil.some && G.ativo && V[G.vil.id].semTempo);
+const avisaImune = () => { if (!semTempo()) return; numero(centro(G.vil), 'IMUNE', '#ffd21f', 1); FX.anel(centro(G.vil), '#ffd21f', 2, .4, centro(G.vil).y); Falas.uma(G.vil.id, G.vil.id === 'neal' ? 'Câmera lenta? Para mim isso é velocidade normal!' : 'Meu relógio é interno. O seu truque falhou.'); };
 const treme = k => { G.tremor = Math.max(G.tremor, k); };
 function mao(u, l = 'D') { const J = u.rig.J, b = J['b' + l] || J.mand; if (!b) return centro(u); b.updateWorldMatrix(true, false); return v3(0, J.mand === b ? 0 : -.38, J.mand === b ? .5 : 0).applyMatrix4(b.matrixWorld); }
 function dirMira(u, de) { const d = (u.mira || centro(u).add(frente(u, 8))).clone().sub(de || centro(u)); return d.lengthSq() < .3 ? frente(u) : d.normalize(); }
@@ -76,9 +81,9 @@ function tiro(u, o) {
   const b = Object.assign({ m, pos: p, vel: d.multiplyScalar(o.v || 30), r: .18, vida: 2.2, time: u.time, dono: u, hit: new Set(), rastro: .02, rt: 0 }, o); b.de = u; b.cor = o.cor; G.proj.push(b); return b;
 }
 function fimP(b, p, alvo) { b.fim = true; if (b.explR) { FX.explosao(p, b.cor, b.explR); Som.toca('expl', .5); area(p, b.explR, b.explD || b.dmg, b.de, { emp: b.emp, cai: true, fn: b.fn, o: b.oIni }); if (b.time === 'h' || distXZ(p, G.ctrl ? G.ctrl.pos : p) < 12) treme(.12); } else FX.faiscas(p, b.cor, 5, 3.5, .25, .1); if (b.aoFim) b.aoFim(p, alvo); }
-function passoProj(dt, dtE) {
+function passoProj(dt, dtE, dtV = dtE) {
   for (const b of G.proj) {
-    const t = b.time === 'e' ? dtE : dt; if (t <= 0 || G.congT > 0 && b.time === 'e' && b.de && b.de.tipo === 'soldado') continue; b.vida -= t; if (b.atraso > 0) { b.atraso -= t; continue; }
+    const t = b.time === 'e' ? b.de === G.vil ? dtV : dtE : dt; if (t <= 0 || G.congT > 0 && b.time === 'e' && b.de && b.de.tipo === 'soldado') continue; b.vida -= t; if (b.atraso > 0) { b.atraso -= t; continue; }
     if (b.busca && b.alvo && !b.alvo.morto && !b.alvo.caido) { const d = centro(b.alvo).sub(b.pos).normalize(), s = b.vel.length(); b.vel.normalize().lerp(d, 1 - Math.exp(-b.busca * t)).normalize().multiplyScalar(s); }
     if (b.g) b.vel.y -= b.g * t; const n = Math.max(1, Math.ceil(b.vel.length() * t / .5)); 
     for (let i = 0; i < n && !b.fim; i++) {
@@ -101,14 +106,14 @@ function raioReto(u, o) { // acerto instantâneo
   for (const h of o.fura ? es : es.slice(0, 1)) { dano(h.e, o.dmg * (h.cab && o.cabeca ? o.cabeca : 1), u, { crit: h.cab && o.cabeca, emp: o.emp }); if (o.fn) o.fn(h.e); } if (!o.fura && es[0]) L = Math.min(L, es[0].t);
   const b = a.clone().addScaledVector(d, L); if (o.vis !== 0) (o.vis || ((x, y) => FX.feixe(x, y, o.cor, o.w || .04, .12)))(a, b); FX.faiscas(b, o.cor || '#fff', 5, 3, .25, .1); return { a, b, es };
 }
-function zona(o) { const z = Object.assign({ t: 0, tk: 0, iv: .5 }, o); if (z.vis) { z.m = z.vis; G.cenaR.add(z.m); } G.zonas.push(z); return z; }
-function passoZonas(dt) { for (const z of G.zonas) { z.t += dt; z.tk -= dt; if (z.segue) z.pos.copy(z.segue.pos); if (z.anda) z.anda(z, dt); if (z.tk <= 0) { z.tk = z.iv; z.fn(z); } if (z.m) { z.m.position.set(z.pos.x, z.m.position.y, z.pos.z); if (z.gira) z.m.rotation.y += z.gira * dt; if (z.m.material && z.m.material.transparent && z.op) z.m.material.opacity = z.op * Math.min(1, (z.d - z.t) * 2, z.t * 5); } if (z.t >= z.d || z.mata) { z.mata = true; if (z.m) G.cenaR.remove(z.m); if (z.fim) z.fim(z); } } G.zonas = G.zonas.filter(z => !z.mata); }
+function zona(o) { const z = Object.assign({ t: 0, tk: 0, iv: .5, v: G.quem }, o); if (z.vis) { z.m = z.vis; G.cenaR.add(z.m); } G.zonas.push(z); return z; }
+function passoZonas(dt, soVil) { for (const z of G.zonas) { if (soVil && !z.v) continue; z.t += dt; z.tk -= dt; if (z.segue) z.pos.copy(z.segue.pos); if (z.anda) z.anda(z, dt); if (z.tk <= 0) { z.tk = z.iv; z.fn(z); } if (z.m) { z.m.position.set(z.pos.x, z.m.position.y, z.pos.z); if (z.gira) z.m.rotation.y += z.gira * dt; if (z.m.material && z.m.material.transparent && z.op) z.m.material.opacity = z.op * Math.min(1, (z.d - z.t) * 2, z.t * 5); } if (z.t >= z.d || z.mata) { z.mata = true; if (z.m) G.cenaR.remove(z.m); if (z.fim) z.fim(z); } } G.zonas = G.zonas.filter(z => !z.mata); }
 const disco = (r, cor, op = .4, k = 1.2) => { const m = new THREE.Mesh(geo('dsc', () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), FX.mat(cor, k, op)); m.scale.set(r, 1, r); m.position.y = .07; return m; };
 function runa(r, cor) { const g = new THREE.Group(), m = FX.mat(cor, 2.2, .9); for (const [a, b] of [[.96, 1], [.74, .77], [.44, .46]]) g.add(new THREE.Mesh(new THREE.RingGeometry(a, b, 56), m)); for (let i = 0; i < 2; i++) { const q = new THREE.Mesh(new THREE.RingGeometry(.74, .77, 3 + i), m); q.rotation.z = i * .8; g.add(q); } for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = new THREE.Mesh(new THREE.PlaneGeometry(.05, .13), m); q.position.set(Math.cos(a) * .86, Math.sin(a) * .86, 0); q.rotation.z = a + i; g.add(q); } g.scale.setScalar(r); g.userData.m = m; return g; }
 // aviso no chão + golpe do inimigo
 function aviso(u, p, r, d, fn, linha, cor) { const a = { p: v3(p.x, 0, p.z), r, linha: linha && v3(linha.x, 0, linha.z), t: d }; a.fx = FX.marca(p, r, d, cor, linha); a.fn = fn; a.u = u; G.avisos.push(a); return a; }
 const noAviso = (q, a, k = .6) => { if (!a.linha) return distXZ(q, a.p) < a.r + k; const dx = a.linha.x - a.p.x, dz = a.linha.z - a.p.z, L = dx * dx + dz * dz, t = clamp(((q.x - a.p.x) * dx + (q.z - a.p.z) * dz) / L); return Math.hypot(q.x - a.p.x - dx * t, q.z - a.p.z - dz * t) < a.r + k; };
-function passoAvisos(dt) { for (const a of G.avisos) { a.fx.pausa = dt <= 0; a.t -= dt; if (a.t <= 0) { a.fim = true; a.fx.mata = true; if (a.u && a.u.morto) continue; a.fn(a); } } G.avisos = G.avisos.filter(a => !a.fim); }
+function passoAvisos(dtE, dtV = dtE) { for (const a of G.avisos) { const dt = a.u === G.vil ? dtV : dtE; a.fx.pausa = dt <= 0; a.t -= dt; if (a.t <= 0) { a.fim = true; a.fx.mata = true; if (a.u && a.u.morto) continue; a.u === G.vil ? comoVil(() => a.fn(a)) : a.fn(a); } } G.avisos = G.avisos.filter(a => !a.fim); }
 const noArea = (a, v, u, o = {}) => { for (const h of vivos()) if (noAviso(h.pos, a, h.r * .7) && (!o.alto || h.pos.y < o.alto)) { dano(h, v, u, o); if (o.fn) o.fn(h); } };
 // movimento
 function empurraObst(u) {

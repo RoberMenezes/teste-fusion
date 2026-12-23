@@ -22,7 +22,7 @@ function cabeca(M, o) {
       const e = naCara(s * .37, .07, .955), fechado = r.pisca && s < 0;
       if (!fechado) {
         M.add(esfera(12), r.cheio ? T(r.cheio, .25, 0, r.brilhoOlho || .5) : T(r.esclera, .25), { p: [e.x, e.y, e.z], s: [.0235, .019, .017], r: [0, 0, s * r.inc] });
-        if (!r.cheio) { const k = [e.x * .985, e.y, e.z + .0085]; M.add(esfera(12), T(r.iris, .15, 0, r.brilhoOlho || .04), { p: k, s: [.0102, r.fenda ? .014 : .0108, .0095] }); M.add(esfera(8), T('#050505', .1), { p: [k[0], k[1], k[2] + .0045], s: [r.fenda ? .0018 : .0042, r.fenda ? .011 : .0046, .0052] }); M.add(esfera(6), T('#ffffff', .1, 0, .7), { p: [k[0] + .003, k[1] + .004, k[2] + .0088], s: .0014 }); }
+        if (!r.cheio) { const k = [e.x * .985, e.y, e.z + .0085]; M.add(esfera(12), T(r.iris, .15, 0, r.brilhoOlho || .04), { p: k, s: [.0102, r.fenda ? .014 : .0108, .0095] }); M.add(esfera(8), T(r.pupila || '#050505', .1, 0, r.pupila ? .35 : 0), { p: [k[0], k[1], k[2] + .0045], s: [r.fenda ? .0018 : .0042, r.fenda ? .011 : .0046, .0052] }); M.add(esfera(6), T('#ffffff', .1, 0, .7), { p: [k[0] + .003, k[1] + .004, k[2] + .0088], s: .0014 }); }
       }
       const tp = o.palpebra || pele;
       M.add(esfera(12), tp, { p: [e.x, e.y + (fechado ? .001 : .013), e.z - .001], s: [.0262, fechado ? .017 : .0105, .0185], r: [fechado ? 0 : -.25, 0, s * (r.inc + .1)] });
@@ -149,7 +149,7 @@ const MODELO = {
     return humano({
       esc: .93, pele: PELE.clara, larg: .92, camisa: v, calca: v2, bota: b, luva: b,
       pinta: { tronco: p => { const y = p.y - .27 - Math.abs(p.x) * 1.25 - zig(p.x, .028, 13); return p.z > 0 && y > 0 && y < .045 ? b : null; } },
-      rosto: { iris: '#f4f4f6', inc: .34, sobr: '#e9e7e2' },
+      rosto: { esclera: '#08080a', iris: '#ffffff', pupila: '#ffffff', brilhoOlho: .35, inc: .34, sobr: '#e9e7e2' },
       cabelo: { cor: '#f3f1ec', curto: .066, n: 170, comp: .125, larg: .022, esp: .6, dir: [.35, .8, -.5], queda: .12, franja: 9, lado: .3, compFr: .095 }
     });
   },

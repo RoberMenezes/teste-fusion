@@ -67,7 +67,7 @@ function vestePele(rig, M, mat) {
     for (let i = 0; i < m.p.length; i += 3) {
       const e = k === 'cabeca' ? esc : 1, y = m.p[i + 1]; P.push(m.p[i] * e + o.x, y * e + o.y, m.p[i + 2] * e + o.z); let w = 0, q = k;
       if (k === 'cabeca') { } else if (k[0] === 'a' || k[0] === 'c') { const c = k[0] === 'c', t = c ? -.42 : -.285; if (y < t + .09) { q = FILHO[k]; w = .5 * suave(clamp((t + .09 - y) / .09)); } else if (y > -.08) { q = JUNTAS[k]; w = .55 * suave(clamp((y + .08) / .1)); } }
-      else if (k[0] === 'b' || k[0] === 'p') { if (y > -.08) { q = JUNTAS[k]; w = .5 * suave(clamp((y + .08) / .08)); } }
+      else if (k[0] === 'b' || k[0] === 'p') { if (y > -.08) { q = JUNTAS[k]; w = .5 * suave(clamp((y + .08) / .08)); } else if (k[0] === 'p' && y < -.36) { q = 'f' + k[1]; w = suave(clamp((-.36 - y) / .06)); } }
       else if (k === 'tronco') { if (y < .1) { q = 'quadril'; w = .6 * suave(clamp((.1 - y) / .12)); } else if (y > .48) { q = 'cabeca'; w = .7 * suave(clamp((y - .48) / .09)); } }
       else if (k === 'quadril' && y > -.03) { q = 'tronco'; w = .4 * suave(clamp((y + .03) / .08)); }
       SI.push(id[k], id[q], 0, 0); SW.push(1 - w, w, 0, 0);
@@ -94,10 +94,10 @@ const coxaM = L => (x, y, z) => .012 * L * gs(z, y, .08, -.17, .06, .11) + .01 *
 const canelaM = L => (x, y, z) => .017 * L * gs(z, y, -.06, -.12, .045, .075) - .007 * L * gs(z, y, .05, -.16, .03, .12) + .007 * L * gs(z, y, .05, .0, .035, .03);
 function humano(o) {
   const mat = matCorpo(o.matOp), matPele = matCorpo(Object.assign({ skinning: true }, o.matOp)); matPele.userData.flash = mat.userData.flash; const g = new THREE.Group(), M = {}, J = {}, f = o.fem, L = o.larg || 1, O = (o.ombro || 1) * (f ? .87 : 1);
-  for (const k of ['quadril', 'tronco', 'cabeca', 'aE', 'aD', 'bE', 'bD', 'cE', 'cD', 'pE', 'pD']) { M[k] = new Molde(); J[k] = new THREE.Bone(); }
+  for (const k of ['quadril', 'tronco', 'cabeca', 'aE', 'aD', 'bE', 'bD', 'cE', 'cD', 'pE', 'pD', 'fE', 'fD']) { M[k] = new Molde(); J[k] = new THREE.Bone(); }
   const liga = (p, k, x, y, z = 0) => { J[k].position.set(x, y, z); p.add(J[k]); };
   liga(g, 'quadril', 0, .95); liga(J.quadril, 'tronco', 0, .03); liga(J.tronco, 'cabeca', 0, .535, .008);
-  for (const [s, l] of [[1, 'E'], [-1, 'D']]) { liga(J.tronco, 'a' + l, s * .178 * O * Math.sqrt(L), .4); liga(J['a' + l], 'b' + l, 0, -.285); liga(J.quadril, 'c' + l, s * .084 * Math.sqrt(L), -.03); liga(J['c' + l], 'p' + l, 0, -.42); }
+  for (const [s, l] of [[1, 'E'], [-1, 'D']]) { liga(J.tronco, 'a' + l, s * .178 * O * Math.sqrt(L), .4); liga(J['a' + l], 'b' + l, 0, -.285); liga(J.quadril, 'c' + l, s * .084 * Math.sqrt(L), -.03); liga(J['c' + l], 'p' + l, 0, -.42); liga(J['p' + l], 'f' + l, 0, -.42); }
   const pele = o.peleT = T(o.pele, .55), cam = o.camisa || pele, cal = o.calca || cam, bota = o.bota || T('#1a1a1c', .5), mg = o.manga || cam, luva = o.luva || pele, X = o.pinta || {}, bh = o.botaH === undefined ? .2 : o.botaH, mk = o.musc === undefined ? 1 : o.musc;
   const pt = (k, d) => X[k] ? p => X[k](p) || (typeof d === 'function' ? d(p) : d) : d;
   M.tronco.add(esculpe(loft(f ? [[-.02, .128, .092], [.1, .108, .08], [.22, .128, .094, .006], [.31, .142, .108, .016], [.41, .158 * O / .87, .08, 0], [.46, .108, .064, -.008], [.5, .052, .052, -.002]] : [[-.02, .14 * L, .1 * L], [.1, .128 * L, .092 * L], [.24, .158 * L, .108 * L, .004], [.34, .184 * L * O, .114 * L, .006], [.41, .188 * L * O, .092 * L, -.004], [.452, .15 * L * O, .074, -.012], [.485, .092, .066, -.01], [.515, .06, .06, -.002]], { nu: X.tronco ? 132 : 84, nv: X.tronco ? 112 : 70, pow: 2.5 }), torsoM(L, mk, f)), pt('tronco', cam));
@@ -525,27 +525,49 @@ const EIXOS = ['x', 'y', 'z'];
 function anima(u, dt) {
   const r = u.rig, J = r.J; if (!J) return; const vel = Math.hypot(u.vel.x, u.vel.z), at = u.an, t = at ? clamp(at.t / at.d) : 0, sw = at ? Math.sin(Math.pow(t, .6) * Math.PI) : 0, P = {};
   const s = (j, x, y = 0, z = 0) => { P[j] = [x, y, z]; };
-  u.fas = (u.fas || rnd(6)) + dt * (vel > .4 ? 2.1 + vel * .92 : 1.6); const f = u.fas, S = Math.sin(f), Cc = Math.cos(f), L = clamp(vel / 6), fr = u.frente === undefined ? 1 : u.frente;
+  const hum = r.tipo === 'h', yv = u.yawV === undefined ? u.yaw || 0 : u.yawV, cy = Math.cos(yv), sy = Math.sin(yv), lx = u.vel.x * cy - u.vel.z * sy, lz = u.vel.x * sy + u.vel.z * cy;
+  if (u.sLx === undefined) { u.sLx = lx; u.sLz = lz; u.sV = vel; u.sYa = yv; u.sGi = 0; u.sQ = 0; u.sAt = 0; u.sHq = 0; u.sRe = 1; u.sSd = rnd(TAU); }
+  u.sLx = damp(u.sLx, lx, 7, dt); u.sLz = damp(u.sLz, lz, 7, dt); u.sV = damp(u.sV, vel, 11, dt); u.sGi = damp(u.sGi, clamp(angDif(u.sYa, yv) / Math.max(dt, .001), -9, 9), 9, dt); u.sYa = yv;
+  u.fas = (u.fas === undefined ? rnd(6) : u.fas) + dt * (vel > .4 ? hum ? 4.7 + vel / r.esc * .92 : 2.1 + vel * .92 : 1.6); const f = u.fas, S = Math.sin(f), Cc = Math.cos(f), L = clamp(vel / 6), fr = u.frente === undefined ? 1 : u.frente;
   if (r.tipo === 'drake' || r.tipo === 'lobo') {
     const k = L * .6; for (const [n, q] of [['FE', 0], ['TD', 0], ['FD', Math.PI], ['TE', Math.PI]]) { s(n, Math.sin(f * .8 + q) * k); s(n + '2', Math.max(0, Math.cos(f * .8 + q)) * k * 1.2); } s('corpo', Math.sin(f * 1.6) * .03 * L); s('pesc', -.6 - sw * .15 + Math.sin(f * .5) * .04); s('cab', .65 - (u.pitch || 0) * .5); s('mand', at ? .55 : .06);
     J.corpo.position.y = (r.alto || 1.15) + Math.abs(Math.sin(f * .8)) * .06 * L;
   } else {
-    let hy = .95, rolo = 0, gira = 0;
+    let hy = .95, gira = 0, passo = 0, hq = 0, px = 0, apoia = 1; const noAr = u.pos.y > .25 && !u.apoiado;
+    if (noAr) u.sQ = u.vel.y; else if (u.sQ) { if (u.sQ < -2) u.sAt = clamp(-u.sQ / 11, .15, 1); u.sQ = 0; } u.sAt = damp(u.sAt, 0, 6.5, dt);
     const st = u.st || {};
-    if (u.caido) { s('quadril', -1.45, 0, 0); hy = .2; s('tronco', .05); s('cabeca', .1, .5); s('aE', .2, 0, .9); s('aD', -.4, 0, -.7); s('bE', -.3); s('bD', -.7); s('cE', -.25); s('cD', -.5); s('pE', .3); s('pD', .9); }
+    if (u.caido) { s('quadril', -1.45, 0, 0); hy = .2; apoia = 0; s('fE', .55); s('fD', .45); s('tronco', .05); s('cabeca', .1, .5); s('aE', .2, 0, .9); s('aD', -.4, 0, -.7); s('bE', -.3); s('bD', -.7); s('cE', -.25); s('cD', -.5); s('pE', .3); s('pD', .9); }
     else {
-      if (u.voa || u.prancha) { const w = Math.sin(f * .7) * .05; if (u.prancha) { s('quadril', .1, .7); s('tronco', .12, -.5); s('cE', -.45, 0, .22); s('cD', -.35, 0, -.25); s('pE', .75); s('pD', .7); hy = .86; } else { s('quadril', .18 + L * .5); s('tronco', -.1); s('cE', .12 + w, 0, .06); s('cD', .35 - w, 0, -.05); s('pE', .25); s('pD', .75); } s('aE', .25, 0, .55 + w); s('aD', .25, 0, -.55 - w); s('bE', -.4); s('bD', -.4); s('cabeca', -.15); }
-      else if (u.pos.y > .25 && !u.apoiado) { s('quadril', .12); s('tronco', .08); s('cE', -.9); s('cD', .25); s('pE', 1.1); s('pD', .7); s('aE', -.3, 0, .8); s('aD', -.3, 0, -.8); s('bE', -.6); s('bD', -.6); }
-      else if (vel > .4) { const a = (.45 + .5 * L) * fr; s('quadril', .06 + .13 * L * fr, S * .1 * L); s('tronco', .05 * L, -S * .22 * L); s('cE', -S * a - .12 * L); s('cD', S * a - .12 * L); s('pE', .18 + Math.max(0, Cc) * 1.35 * L + .15 * L); s('pD', .18 + Math.max(0, -Cc) * 1.35 * L + .15 * L); s('aE', S * a * .95, 0, .14); s('aD', -S * a * .95, 0, -.14); s('bE', -.5 - .8 * L - S * .2); s('bD', -.5 - .8 * L + S * .2); s('cabeca', -.1 * L, S * .06); hy = .93 + Math.abs(Cc) * .05 * L - .02 * L; }
-      else { const w = Math.sin(f); s('quadril', 0, .12); s('tronco', .02 + w * .012, -.1); s('cabeca', -.02, .02); s('aE', .05 + w * .02, 0, .16); s('aD', .02 - w * .02, 0, -.16); s('bE', -.28); s('bD', -.32); s('cE', -.06, .1, .06); s('cD', .05, -.1, -.07); s('pE', .1); s('pD', .08); hy = .945 + w * .003; if (u.combate) { s('quadril', .04, .35); s('tronco', .06, -.25); s('aE', -.55, 0, .25); s('aD', -.35, 0, -.25); s('bE', -1.35); s('bD', -1.45); s('cE', -.3, 0, .1); s('cD', .22, 0, -.1); s('pE', .45); s('pD', .35); hy = .91; } }
+      if (u.voa || u.prancha) { apoia = 0; if (!u.prancha) { s('fE', .6); s('fD', .55); } const w = Math.sin(f * .7) * .05; if (u.prancha) { s('quadril', .1, .7); s('tronco', .12, -.5); s('cE', -.45, 0, .22); s('cD', -.35, 0, -.25); s('pE', .75); s('pD', .7); hy = .86; } else { s('quadril', .18 + L * .5); s('tronco', -.1); s('cE', .12 + w, 0, .06); s('cD', .35 - w, 0, -.05); s('pE', .25); s('pD', .75); } s('aE', .25, 0, .55 + w); s('aD', .25, 0, -.55 - w); s('bE', -.4); s('bD', -.4); s('cabeca', -.15); }
+      else if (noAr) { // salto: sobe com um joelho, cai com as pernas procurando o chão
+        const k = suave(clamp(.5 - u.vel.y / 9)); apoia = 0; s('quadril', lerp(.16, .02, k), u.sLx * .02); s('tronco', lerp(-.02, .16, k), 0); s('cE', lerp(-1.15, -.5, k), 0, .06); s('pE', lerp(1.35, .62, k)); s('cD', lerp(.32, -.16, k), 0, -.06); s('pD', lerp(.75, .42, k)); s('fE', lerp(.5, .12, k)); s('fD', lerp(.65, .2, k));
+        s('aE', lerp(-.9, -.35, k), 0, lerp(.35, 1.05, k)); s('aD', lerp(.35, -.35, k), 0, lerp(-.35, -1.05, k)); s('bE', lerp(-1.1, -.55, k)); s('bD', lerp(-.9, -.55, k)); s('cabeca', lerp(-.08, .12, k));
+      }
+      else if (u.sV > .45) { // andar e correr: o pé pisa, empurra o chão e volta pelo ar
+        const V = u.sV / r.esc, R = suave(clamp((V - 1.8) / 3)), B = lerp(.6, .36, R), T = TAU / (4.7 + V * .92), S0 = Math.min(V * T * B, lerp(.66, .98, R)), re = lz < -Math.abs(lx) * .35 - .2 ? -1 : 1; u.sRe = damp(u.sRe, re, 12, dt); passo = 1;
+        u.sHq = damp(u.sHq, clamp(Math.atan2(lx * re, Math.max(.001, Math.abs(lz))), -1.05, 1.05), 9, dt); hq = u.sHq;
+        const fE = ((f / TAU) % 1 + 1) % 1, on = (q, k = 1) => Math.cos(TAU * k * (fE - q)), ac = clamp(lz - u.sLz, -5, 5), al = clamp(lx - u.sLx, -5, 5), inc = .03 + .13 * R * u.sRe + ac * .035, qx = inc * .45;
+        hy = lerp(.93, .905, R) + lerp(.016, -.034, R) * on(B / 2, 2) - u.sAt * .12; px = lerp(.03, .014, R) * on(B / 2);
+        const perna = (l, q, sg) => { const g = u.sRe < 0 ? (1 - q) % 1 : q; let z, y = 0, pe = 0; if (g < B) { const k = g / B; z = S0 * (.5 - k) + .04 * R; const e = suave(clamp((k - .58) / .42)); y = .085 * e; pe = .62 * e - .3 * (1 - suave(clamp(k / .16))) * (1 - R * .7); } else { const k = (g - B) / (1 - B), m = suave(k); z = lerp(-S0 / 2, S0 / 2, m) + .04 * R; y = lerp(.085, 0, k) + lerp(.07, .4, R) * Math.sin(Math.PI * Math.pow(k, .78)) * (1 - k * .25); pe = lerp(.62, -.3 * (1 - R * .7), suave(clamp(k * 1.5))); }
+          const dy = hy - .11 - y, D = clamp(Math.hypot(z, dy), .34, .834), jo = 2 * Math.acos(D / .84), co = -Math.atan2(z, dy) - jo / 2 - qx; s('c' + l, co, 0, sg * lerp(.035, .012, R) - px * .6); s('p' + l, jo); s('f' + l, clamp(pe - (qx + co + jo), -.75, .85)); }; perna('E', fE, 1); perna('D', (fE + .5) % 1, -1);
+        const gi = on(0), ga = on(.06), am = lerp(.34, .8, R) * clamp(V / 1.4); s('quadril', qx, -.13 * gi * lerp(.7, 1, R), lerp(.035, .05, R) * on(B / 2) - al * .02); s('tronco', inc * .6 + .02 * on(B / 2, 2), .27 * ga * lerp(.5, 1, R), -lerp(.04, .055, R) * on(B / 2) - al * .03 - clamp(u.sGi * V * .0055, -.2, .2));
+        s('aE', ga * am - .08 * R, 0, lerp(.1, .17, R)); s('aD', -ga * am - .08 * R, 0, -lerp(.1, .17, R)); const co = on(.1); s('bE', -lerp(.3, 1.42, R) - lerp(.14, .34, R) * -co, 0, -.12 * R); s('bD', -lerp(.3, 1.42, R) - lerp(.14, .34, R) * co, 0, .12 * R); s('cabeca', -inc * .75, -.14 * ga * lerp(.5, 1, R), .02 * on(B / 2));
+      }
+      else { // parado: respira, troca o peso de perna e olha em volta
+        const w = Math.sin(f), re = Math.sin(f - .5), g = f * .27 + u.sSd, pe = Math.sin(g + Math.sin(g * .6) * .8), ol = u.combate ? 0 : Math.sin(f * .19 + u.sSd * 2) * Math.sin(f * .43 + u.sSd); u.sHq = damp(u.sHq, 0, 8, dt); px = pe * .028;
+        s('quadril', 0, .1 + pe * .05, pe * .045); s('tronco', .015 + w * .016, -.08 - pe * .04, -pe * .06); s('cabeca', -.02 - w * .01, .02 + ol * .32, pe * .02); s('aE', .05 + re * .03, 0, .15 + w * .014 - pe * .03); s('aD', .02 + re * .03, 0, -.15 - w * .014 - pe * .03); s('bE', -.27 - re * .04); s('bD', -.31 - re * .04); s('cE', -.05 - Math.max(0, -pe) * .1, .1, .06 - pe * .045 - px); s('cD', .03 - Math.max(0, pe) * .1, -.1, -.07 - pe * .045 - px); s('pE', .08 + Math.max(0, -pe) * .2); s('pD', .08 + Math.max(0, pe) * .2);
+        if (u.combate) { const q = Math.sin(f * 2.3 + u.sSd), n = Math.sin(f * 2.3 + u.sSd - .7); px = pe * .035; s('quadril', .05, .35, pe * .03); s('tronco', .07 + w * .015, -.25 + n * .03, -pe * .035); s('aE', -.55 + n * .05, 0, .25); s('aD', -.35 - n * .05, 0, -.25); s('bE', -1.35 + q * .06); s('bD', -1.45 - q * .06); for (const [l, z, y, sg] of [['E', .17, 0, 1], ['D', -.21, .03, -1]]) { const dy = .77 + q * .012 - y, D = clamp(Math.hypot(z, dy), .34, .834), jo = 2 * Math.acos(D / .84), co = -Math.atan2(z, dy) - jo / 2 - .05; s('c' + l, co, 0, sg * .13 - px); s('p' + l, jo); s('f' + l, y * 9 - (.05 + co + jo)); } s('cabeca', -.03, -.08); }
+        const vi = clamp(Math.abs(u.sGi) / 3 - .25); if (vi > 0) { const q = Math.sin(G.t * 13), a = Math.max(0, q) * vi, b = Math.max(0, -q) * vi; P.cE[0] -= a * .38; P.pE[0] += a * .75; P.cD[0] -= b * .38; P.pD[0] += b * .75; } // gira no lugar dando passinhos
+        if (u.sAt > .01) { const a = u.sAt; P.cE[0] -= a * .85; P.pE[0] += a * 1.5; P.cD[0] -= a * .75; P.pD[0] += a * 1.4; P.tronco[0] += a * .38; P.aE[2] += a * .3; P.aD[2] -= a * .3; } // o joelho amortece o pouso
+      }
       const mira = -(u.pitch || 0), alvo = -Math.PI / 2 - mira * -1 * 0 + -(u.pitch || 0);
-      const pa = u.poseArma || (at && at.k);
+      const pa = u.poseArma || (at && at.k), pg = passo && ['cE', 'cD', 'pE', 'pD', 'fE', 'fD'].map(k => [k, P[k]]);
       if (pa === 'pistola') { s('aD', alvo, 0, .1); s('bD', -.06); s('aE', alvo + .2, -.75, 0); s('bE', -.35); s('tronco', 0, -.12); }
       if (pa === 'rifle') { s('aD', alvo + .25, .1, .05); s('bD', -.25); s('aE', alvo + .15, -.65, 0); s('bE', -.45); s('tronco', 0, -.25); s('cabeca', 0, .2); }
       if (pa === 'duas') { s('aD', alvo + .05, .12, 0); s('bD', -.1); s('aE', alvo + .05, -.12, 0); s('bE', -.1); }
       if (pa === 'escudo') { s('aE', alvo + .1, -.35, .1); s('aD', alvo + .1, .35, -.1); s('bE', -.35); s('bD', -.35); s('cE', -.45); s('cD', .35); s('pE', .6); s('pD', .4); hy -= .04; }
       if (pa === 'guarda') { s('aE', -.5, 0, .2); s('bE', -1.05, 0, -1.4); s('aD', -.35, 0, -.35); s('bD', -1.25); s('tronco', .1, -.12); s('cabeca', .05); }
-      if (pa === 'agarra') { s('aE', -3.02, 0, .1); s('aD', -3.02, 0, -.1); s('bE', -.05); s('bD', -.05); s('cabeca', -.75); s('tronco', -.08); s('cE', .12, 0, .1); s('cD', -.1, 0, -.1); s('pE', .3); s('pD', .5); }
+      if (pa === 'agarra') { apoia = 0; s('fE', .5); s('fD', .6); s('aE', -3.02, 0, .1); s('aD', -3.02, 0, -.1); s('bE', -.05); s('bD', -.05); s('cabeca', -.75); s('tronco', -.08); s('cE', .12, 0, .1); s('cD', -.1, 0, -.1); s('pE', .3); s('pD', .5); }
       if (pa === 'puxa') { s('quadril', -.2); s('tronco', .06); s('aE', alvo + .12, -.16, 0); s('aD', alvo + .12, .16, 0); s('bE', -.1); s('bD', -.1); s('cE', -.62, 0, .12); s('cD', -.12, 0, -.14); s('pE', .42); s('pD', .5); hy = .88; }
       if (pa === 'relo') { s('aE', -1.05, 0, -.12); s('bE', -1.25, 0, -.75); s('aD', -.2, 0, -.15); s('bD', -.5); s('cabeca', .34, .16); }
       if (pa === 'ceu') { s('aD', -2.6, 0, -.5); s('aE', -2.6, 0, .5); }
@@ -568,14 +590,15 @@ function anima(u, dt) {
       if (pa === 'tentaculos') { gira = u.girA || 0; s('quadril', .04); s('tronco', .04); s('aE', 0, 0, 1.45); s('aD', 0, 0, -1.45); s('bE', 0); s('bD', 0); s('cabeca', 0); }
       if (pa === 'laser') { s('aD', .35, 0, -.4); s('aE', .35, 0, .4); s('bD', -.5); s('bE', -.5); s('tronco', .1); }
       if (pa === 'cruza') { s('aE', -.65, 0, -.42); s('aD', -.6, 0, .42); s('bE', -1.75, 0, -.3); s('bD', -1.75, 0, .3); }
-      if (pa === 'joelho') { s('quadril', .1); s('tronco', .34 + Math.sin(f) * .03); s('cabeca', -.2 + Math.sin(f) * .02); s('cE', -1.5, 0, .1); s('pE', 1.45); s('cD', .12); s('pD', 1.62); s('aE', -.55, 0, .1); s('bE', -.7); s('aD', .1, 0, -.15); s('bD', -.2); hy = .54; }
+      if (pa === 'joelho') { s('quadril', .1); s('tronco', .34 + Math.sin(f) * .03); s('cabeca', -.2 + Math.sin(f) * .02); s('cE', -1.5, 0, .1); s('pE', 1.45); s('cD', .12); s('pD', 1.62); s('aE', -.55, 0, .1); s('bE', -.7); s('aD', .1, 0, -.15); s('bD', -.2); hy = .54; apoia = 0; s('fE', -.05); s('fD', .75); }
+      if (pg && (pa === 'escudo' || pa === 'carga' || pa === 'danca')) for (const [k, q] of pg) P[k] = q; // andando, as pernas continuam andando
       if (at) switch (at.k) {
         case 'socoD': s('aD', lerp(.5, alvo, sw), 0, -.05); s('bD', lerp(-1.9, -.08, sw)); s('tronco', .08, .6 * sw - .3); break;
         case 'socoE': s('aE', lerp(.5, alvo, sw), 0, .05); s('bE', lerp(-1.9, -.08, sw)); s('tronco', .08, -.6 * sw + .3); break;
         case 'corteD': s('aD', lerp(-2.3, -.7, suave(t)), lerp(-.8, .9, suave(t)), 0); s('bD', -.35); s('tronco', .1, lerp(-.6, .6, suave(t))); break;
         case 'corteE': s('aE', lerp(-2.3, -.7, suave(t)), lerp(.8, -.9, suave(t)), 0); s('bE', -.35); s('tronco', .1, lerp(.6, -.6, suave(t))); break;
         case 'chute': s('cD', -1.75 * sw); s('pD', .25); s('quadril', -.35 * sw, .6 * sw); s('tronco', -.15); s('aE', -.8, 0, .5); s('bE', -1.3); break;
-        case 'voadora': { const e = suave(clamp((1 - t) * 6)); s('quadril', -.75 * e, .35 * e); s('tronco', -.1 * e, -.2 * e); s('cabeca', .45 * e, -.2 * e); s('cD', -1.05 * e); s('pD', .04); s('cE', -1.1 * e); s('pE', 1.9 * e); s('aD', .5 * e, 0, -.7 * e); s('bD', -.6 * e); s('aE', -.5 * e, 0, .75 * e); s('bE', -1.1 * e); break; }
+        case 'voadora': { apoia = 0; passo = 0; s('fD', -.3); s('fE', .5); const e = suave(clamp((1 - t) * 6)); s('quadril', -.75 * e, .35 * e); s('tronco', -.1 * e, -.2 * e); s('cabeca', .45 * e, -.2 * e); s('cD', -1.05 * e); s('pD', .04); s('cE', -1.1 * e); s('pE', 1.9 * e); s('aD', .5 * e, 0, -.7 * e); s('bD', -.6 * e); s('aE', -.5 * e, 0, .75 * e); s('bE', -1.1 * e); break; }
         case 'lancaD': s('aD', lerp(-2.9, -1.2, suave(t)), 0, -.15); s('bD', lerp(-1.4, -.1, suave(t))); s('tronco', lerp(-.12, .18, t), lerp(-.35, .35, t)); break;
         case 'lancaE': s('aE', lerp(-2.9, -1.2, suave(t)), 0, .15); s('bE', lerp(-1.4, -.1, suave(t))); s('tronco', lerp(-.12, .18, t), lerp(.35, -.35, t)); break;
         case 'magia': s('aD', alvo + .1, .2, -.05); s('bD', -.2 - (1 - sw) * .5); s('aE', alvo + .15, -.2, .05); s('bE', -.2 - (1 - sw) * .5); break;
@@ -585,14 +608,23 @@ function anima(u, dt) {
         case 'giro': gira = t * TAU; s('aE', -.4, 0, 1.3); s('aD', -.4, 0, -1.3); break;
         case 'troca': s('aE', -2.7, 0, .2); s('bE', -.45); s('tronco', -.12); s('cabeca', -.2); break;
       }
-      if (u.dash && !(at && at.k === 'voadora')) { s('quadril', .5); s('tronco', .15); if (!at) { s('aE', .9, 0, .3); s('aD', .9, 0, -.3); } }
+      if (u.dash && !(at && at.k === 'voadora')) { passo = passo && 1; s('quadril', .5); s('tronco', .15); if (!at) { s('aE', .9, 0, .3); s('aD', .9, 0, -.3); } }
       if (st.stun > 0) { s('tronco', .3, Math.sin(f * 3) * .2); s('cabeca', .4, 0, Math.sin(f * 4) * .25); s('aE', .1, 0, .2); s('aD', .1, 0, -.2); s('bE', -.1); s('bD', -.1); }
       if (!P.cabeca || !u.caido && !st.stun && !(at && at.k === 'sopro')) { const c = P.cabeca || [0, 0, 0]; P.cabeca = [c[0] - (u.pitch || 0) * .45, c[1], c[2]]; }
     }
-    J.quadril.position.y = damp(J.quadril.position.y, hy, 14, dt); J.quadril._g = gira;
+    // a cabeça vira antes do corpo; o tronco continua mirando para a frente mesmo andando de lado
+    if (hum && !u.caido && P.cabeca) { P.cabeca[1] += clamp(angDif(yv, u.yaw || yv) * .55, -.6, .6); if (hq && P.quadril && P.tronco) { P.quadril[1] += hq; P.tronco[1] -= hq * .92; } }
+    if (hum && apoia && P.cE && P.pE && P.cD && P.pD) { const q = P.quadril ? P.quadril[0] : 0, alt = l => .42 * Math.cos(q + P['c' + l][0]) + .42 * Math.cos(q + P['c' + l][0] + P['p' + l][0]); if (!passo) { hy = .11 + Math.max(alt('E'), alt('D')); } for (const l of ['E', 'D']) if (!P['f' + l]) { const so = q + P['c' + l][0] + P['p' + l][0]; s('f' + l, clamp(-so, -.7, .8)); } }
+    J.quadril.position.y = damp(J.quadril.position.y, hy, passo ? 32 : 15, dt); J.quadril.position.x = damp(J.quadril.position.x, px, 9, dt); J.quadril._g = gira; u.sPa = damp(u.sPa || 0, passo, 9, dt);
   }
-  const K = at ? 24 : 13;
-  for (const j in P) { const g = J[j]; if (!g) continue; if (!g._p) g._p = [g.rotation.x, 0, 0]; for (let i = 0; i < 3; i++) g._p[i] = damp(g._p[i], P[j][i], K, dt); g.rotation.set(g._p[0], g._p[1] + (g._g || 0), g._p[2]); }
+  // cada junta segue o alvo como uma mola: braços e cabeça chegam um pouco depois do corpo, com peso
+  const N = dt > .02 ? 2 : 1, h = Math.min(dt, .05) / N;
+  for (const j in P) {
+    const g = J[j]; if (!g) continue; if (!g._p) { g._p = [g.rotation.x, 0, 0]; g._v = [0, 0, 0]; } const p = g._p, v = g._v, A = P[j], pe = j[0] === 'c' && j !== 'cabeca' || j[0] === 'p' || j[0] === 'f';
+    if (hum && pe) { const K = lerp(at ? 24 : 15, 48, u.sPa || 0); for (let i = 0; i < 3; i++) { p[i] = damp(p[i], A[i], K, dt); v[i] = 0; } }
+    else { const w = !hum ? at ? 34 : 20 : at ? 40 : j === 'cabeca' ? 17 : j[0] === 'b' ? 21 : j[0] === 'a' ? 23 : 25, z = at ? .95 : j[0] === 'b' ? .68 : j[0] === 'a' ? .76 : .9; for (let n = 0; n < N; n++) for (let i = 0; i < 3; i++) { v[i] += ((A[i] - p[i]) * w * w - 2 * z * w * v[i]) * h; p[i] += v[i] * h; } }
+    g.rotation.set(p[0], p[1] + (g._g || 0), p[2]);
+  }
   if (r.cauda) r.cauda.forEach((c, i) => { const w = Math.sin(f * .7 - i * .55) * (.09 + .05 * L); c.rotation.z = w + (u.rabada ? .22 : 0); c.rotation.x = i ? (i < 3 ? .1 : -.13 - (r.tipo === 'drake' ? 0 : .04)) + Math.cos(f * .5 - i * .4) * .03 : r.caudaInc; });
   if (r.saia) r.saia.rotation.x = damp(r.saia.rotation.x, .05 + L * .22 * Math.max(0, fr) + Math.sin(f * 2) * .03 * L, 6, dt);
   if (r.prop.cachecol) r.prop.cachecol.rotation.y = Math.sin(f * .8) * .3;

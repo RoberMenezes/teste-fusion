@@ -17,7 +17,11 @@ const treme = k => { G.tremor = Math.max(G.tremor, k); };
 function mao(u, l = 'D') { const J = u.rig.J, b = J['b' + l] || J.mand; if (!b) return centro(u); b.updateWorldMatrix(true, false); return v3(0, J.mand === b ? 0 : -.38, J.mand === b ? .5 : 0).applyMatrix4(b.matrixWorld); }
 function dirMira(u, de) { const d = (u.mira || centro(u).add(frente(u, 8))).clone().sub(de || centro(u)); return d.lengthSq() < .3 ? frente(u) : d.normalize(); }
 function anda(u, k, d = .32) { u.an = { k, t: 0, d }; }
+// dificuldade escolhida no menu: vida e dano dos inimigos
+const NIVEIS = [['Fácil', .75, .6, 'Os inimigos batem mais fraco e caem mais rápido.'], ['Normal', 1, 1, 'O desafio original.'], ['Difícil', 1.25, 1.4, 'Os inimigos têm mais vida e batem mais forte.'], ['Impossível', 1.5, 1.9, 'Cada golpe conta. Para quem já zerou o jogo.']];
+let nivel = 1; try { const n = parseInt(localStorage.getItem('testefusion_dificuldade'), 10); if (NIVEIS[n]) nivel = n; } catch (e) { }
 function novoU(o) {
+  if (o.time === 'e' && o.max && (o.tipo === 'vilao' || o.tipo === 'soldado')) { o.vida *= NIVEIS[nivel][1]; o.max *= NIVEIS[nivel][1]; }
   const u = Object.assign({ pos: v3(), vel: v3(), yaw: 0, pitch: 0, r: .42, alt: 1.8, st: {}, mods: [], cd: { a: 0, e: 0, q: 0, c: 0, x: 0 }, mira: null, imp: v3(), semDano: 9, velB: 6.6, vida: 100, max: 100, ia: {} }, o); G.us.push(u); return u;
 }
 function poeRig(u, rig) { if (u.rig) { G.cenaR.remove(u.rig.g); solta(u.rig); } u.rig = rig; G.cenaR.add(rig.g); rig.g.position.copy(u.pos); rig.g.rotation.y = u.yaw; u.alt = (rig.tipo === 'drake' ? 2.1 : 1.8) * rig.esc; if (rig.prop.prancha) u.prancha = true; else u.prancha = false; }
@@ -43,7 +47,7 @@ function dano(alvo, v, de, o = {}) {
   if (!alvo || alvo.morto || alvo.caido || alvo.fora || alvo.some || alvo.st.inv > 0 || !G.ativo) return 0;
   const time = de ? de.time : 'e'; if (time === alvo.time) return 0; const cp = centro(alvo), op = o.o || (de && centro(de));
   if (alvo.time === 'h' && op && !o.fura) { const w = barreira(op, cp, 'e'); if (w) { bateBarr(w, v, cp); return 0; } }
-  if (de) { v *= val(de, 'dmg'); if (de.time === 'h' && de !== G.ctrl && de.tipo === 'heroi' && !o.bruto) v *= .62; if (de.time === 'e') v *= G.dif || 1; }
+  if (de) { v *= val(de, 'dmg'); if (de.time === 'h' && de !== G.ctrl && de.tipo === 'heroi' && !o.bruto) v *= .62; if (de.time === 'e') v *= (G.dif || 1) * NIVEIS[nivel][2]; }
   if (alvo.bloq && time === 'h' && op && alvo.bloq(v, op)) return 0; // escudo dos cavaleiros
   if (alvo.st.vib > 0) v *= 1.6; // marca de vibranium da Shurick
   if (alvo.st.vuln > 0) v *= 1 + (alvo.st.vulnK || .05); v *= val(alvo, 'def');

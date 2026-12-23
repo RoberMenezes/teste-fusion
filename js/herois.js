@@ -81,11 +81,20 @@ const EL = {
         fim: () => { u.golem = false; u.r = .42; u.mods = u.mods.filter(m => m.n !== 'golem'); if (u.rig !== r) return; const q = u.vida / u.max; FX.explosao(centro(u), '#c98a4a', 3); FX.fumaca(centro(u), '#7a6a58', 14, 1.8, 1.2, 3); Som.toca('expl', .8); u.max = ant; u.vida = u.caido ? u.vida : Math.max(1, q * ant); poeRig(u, criaRig(u)); } }); } } }
 };
 const ORDEM_EL = ['fogo', 'trovao', 'solar', 'planta', 'gelo', 'vento', 'terra'];
+// o Mega Fire que ninguém controla escolhe o elemento sozinho, conforme a luta
+function elementoBot(u) {
+  const V = vivos(), feridos = V.filter(h => h.vida / h.max < .55).length, S = G.sold.filter(s => s.time === 'e' && !s.morto), perto = S.filter(s => distXZ(s.pos, u.pos) < 7).length, chefe = G.vil && !G.vil.some, p = { fogo: 1 + perto * .4, trovao: 1 + (chefe ? .6 : .2), solar: 1 + (S.length > 4 ? 1 : .3), planta: .6 + feridos * 1.6, gelo: 1 + (chefe ? .8 : 0), vento: 1 + perto * .25, terra: .7 + (u.vida / u.max < .45 ? 2 : 0) + perto * .3 };
+  p[u.el] = 0; if (u.elAnt) p[u.elAnt] *= .35; let r = Math.random() * ORDEM_EL.reduce((s, k) => s + p[k], 0); for (const k of ORDEM_EL) if ((r -= p[k]) < 0) return k; return u.el === 'fogo' ? 'gelo' : 'fogo';
+}
+function botTroca(u, dt) {
+  const I = u.ia; I.el = (I.el === undefined ? rnd(7, 11) : I.el) - dt; if (I.el > 0 || !G.ativo || u.caido || u.hold || u.golem || u.laser || u.giraT || u.dash || u.trava > 0 || u.st.stun > 0 || u.cd.x > 0 || u.arco5 > 0 || Math.max(u.arg || 0, u.esp || 0, u.tro || 0, u.mart || 0) > G.t) return;
+  I.el = rnd(13, 19); const a = u.el; if (trocaElemento(u, elementoBot(u))) u.elAnt = a;
+}
 function trocaElemento(u, el) {
   if (u.id !== 'megafire' || u.caido || u.el === el) return false; const ant = u.el, k = u.vida / u.max, d = EL[el]; anda(u, 'troca', .75); poe(u, 'inv', 1.1); u.trava = .7; Falas.diz('megafire', 'MEGA FIRE, TROCA ELEMENTAL!!', { voz: 'troca', p: 3 });
-  depois(.55, () => { if (u.caido) return; u.el = el; u.arg = u.esp = u.tro = u.arco5 = u.mart = 0; u.max = d.vida || 300; u.vida = Math.max(1, k * u.max); poeRig(u, MODELO.megafire(el)); u.altV = 1.2; FX.esferaLuz(centro(u), d.cor, 4.5, .32, 3); FX.luz(centro(u), d.cor, 8, .35); FX.faiscas(centro(u), d.cor, 30, 8, .5, .2); G.clarao = { c: d.cor, t: .22 }; Som.toca('ultimate', .7); });
+  depois(.55, () => { if (u.caido) return; u.el = el; u.arg = u.esp = u.tro = u.arco5 = u.mart = 0; u.max = d.vida || 300; u.vida = Math.max(1, k * u.max); poeRig(u, MODELO.megafire(el)); u.altV = 1.2; FX.esferaLuz(centro(u), d.cor, 4.5, .32, 3); FX.luz(centro(u), d.cor, 8, .35); FX.faiscas(centro(u), d.cor, 30, 8, .5, .2); if (u === G.ctrl) G.clarao = { c: d.cor, t: .22 }; Som.toca('ultimate', u === G.ctrl ? .7 : .35); });
   depois(1.5, () => { Falas.diz(el, d.fala, { p: 2 }); if (ant === 'terra' && el === 'trovao') Falas.seq([['trovao', 'Sai daí. Esse trono vai ser meu.'], ['terra', 'Já esquentei o lugar para você, maninho!']], 'trono'); if (ant === 'fogo' && el === 'solar') Falas.seq([['solar', 'O que você quebrou dessa vez?'], ['fogo', '...Só um pouquinho de tudo.']], 'quebrou'); });
-  u.cd.x = 8; u.cd.a = .8; return true;
+  u.cd.x = u === G.ctrl ? 8 : 2; u.cd.a = .8; return true;
 }
 // quem recebe o Soro turbo: o aliado na mira; o bot prefere quem está jogando
 function alvoSoro(u) { const L = vivos().filter(h => h !== u && !h.fora); if (!L.length) return u; if (u !== G.ctrl) return L.includes(G.ctrl) ? G.ctrl : pick(L); const o = centro(u), d = dirMira(u), n = h => { const v = centro(h).sub(o), l = v.length(); return v.dot(d) / (l || 1) - l * .01; }; return L.sort((a, b) => n(b) - n(a))[0]; }
@@ -360,7 +369,7 @@ function passoClones(dt) { for (const c of G.us.filter(x => x.tipo === 'clone'))
 // ===== Companheiros controlados pelo computador =====
 function iaHeroi(u, dt) {
   if (G.cena.segue) { const s = G.cena.segue(u); if (s) return s; }
-  const I = u.ia; I.t = (I.t || 0) - dt; const ks = kit(u), alc = u.giraT || u.tro > G.t || u.mart > G.t ? 2.2 : u.golem ? 4.5 : u.laser ? 12 : ks.alc || def(u).alc || 8, out = v3(); let alvo = I.alvo; if (I.t <= 0 || !alvo || alvo.morto || alvo.time === 'h' || alvo.some) { I.t = rnd(.5, .9); I.lado = Math.random() < .3 ? -(I.lado || 1) : I.lado || 1; const s = prox(u, alc < 4 ? 9 : 15); alvo = G.vil && !G.vil.some && !(G.vil.reflete > 0) && (!s || s === G.vil || Math.random() < .5) ? G.vil : s || prox(u, 99); I.alvo = alvo; }
+  if (u.id === 'megafire') botTroca(u, dt); const I = u.ia; I.t = (I.t || 0) - dt; const ks = kit(u), alc = u.giraT || u.tro > G.t || u.mart > G.t ? 2.2 : u.golem ? 4.5 : u.laser ? 12 : ks.alc || def(u).alc || 8, out = v3(); let alvo = I.alvo; if (I.t <= 0 || !alvo || alvo.morto || alvo.time === 'h' || alvo.some) { I.t = rnd(.5, .9); I.lado = Math.random() < .3 ? -(I.lado || 1) : I.lado || 1; const s = prox(u, alc < 4 ? 9 : 15); alvo = G.vil && !G.vil.some && !(G.vil.reflete > 0) && (!s || s === G.vil || Math.random() < .5) ? G.vil : s || prox(u, 99); I.alvo = alvo; }
   // curar com tiro
   let ferido = null; if (def(u).papel === 'Suporte' && !u.forma) { for (const h of vivos()) if (h !== u && h.vida / h.max < .72 && (!ferido || h.vida / h.max < ferido.vida / ferido.max)) ferido = h; if (u.id === 'hyneon') ferido = null; }
   // levantar quem caiu

@@ -551,6 +551,18 @@ function anima(u, dt) {
       if (pa === 'ceu') { s('aD', -2.6, 0, -.5); s('aE', -2.6, 0, .5); }
       if (pa === 'carga') { s('aD', .7, 0, -.35); s('bD', -1.9); s('aE', -1, 0, .3); s('bE', -.9); s('tronco', .15, -.75); s('cE', -.6); s('cD', .45); s('pE', .8); s('pD', .4); hy -= .08; }
       if (pa === 'guitarra') { const w = Math.sin(u.fas * 5); s('aD', -.55 + w * .25, 0, -.25); s('bD', -1.5); s('aE', -.95, 0, .75); s('bE', -1.05); s('tronco', -.1 + w * .05, 0); s('cabeca', w * .16); }
+      if (pa === 'danca') { // cinco passos de dança, todos na mesma batida
+        const q = f * 3.927, B = Math.sin(q), M = Math.sin(q / 2), A = Math.abs(B), d = (u.passoD || 0) % 5, pr = !u.prancha;
+        if (pr) { s('quadril', .02, .1 + M * .14, M * .07); s('cE', -.2 - A * .16, 0, .1 - M * .07); s('cD', -.2 - A * .16, 0, -.1 - M * .07); s('pE', .34 + A * .3); s('pD', .34 + A * .3); hy = .925 - A * .045; }
+        if (d === 0) { s('aE', -2.5 + B * .3, 0, .45); s('aD', -2.5 + B * .3, 0, -.45); s('bE', -.6 - A * .4); s('bD', -.6 - A * .4); s('tronco', .02, M * .2, -M * .07); }
+        if (d === 1) { const e = clamp(M * 2.4, -1, 1); s('aD', lerp(-.5, -2.65, e * .5 + .5), 0, -.4); s('bD', -.35); s('aE', lerp(-2.65, -.5, e * .5 + .5), 0, .4); s('bE', -.35); s('tronco', 0, e * .3, 0); }
+        if (d === 2) { s('aE', -.5 + M * .55, 0, .3); s('aD', -.5 - M * .55, 0, -.3); s('bE', -1.7); s('bD', -1.7); s('tronco', .12, M * .38); if (pr) { s('cE', -.25 - Math.max(0, M) * .75, 0, .1); s('pE', .4 + Math.max(0, M) * 1.05); s('cD', -.25 - Math.max(0, -M) * .75, 0, -.1); s('pD', .4 + Math.max(0, -M) * 1.05); } }
+        if (d === 3) { s('aE', -.15, 0, 1.2 + M * .3); s('aD', -.15, 0, -1.2 + M * .3); s('bE', -.55 - Math.max(0, M) * .9); s('bD', -.55 - Math.max(0, -M) * .9); s('tronco', 0, 0, -M * .13); }
+        if (d === 4) { s('aE', -1.35, -.5, .1); s('aD', -1.35, .5, -.1); s('bE', -.75 + A * .45); s('bD', -.75 + A * .45); s('tronco', .05, M * .12, 0); }
+        s('cabeca', -.04 + A * .15, 0, M * .1);
+      }
+      if (pa === 'brinde') { const M = Math.sin(f * 1.96), e = suave(clamp(Math.sin(f * .45 + (u.passoD || 0)) * 3)); s('aD', lerp(-.55, -2.1, e), 0, -.18); s('bD', lerp(-1.55, -.5, e)); s('aE', -.1, 0, .2); s('bE', -.5); s('tronco', -.03, M * .06, M * .03); s('cabeca', -.05 - e * .1, 0, M * .05); }
+      if (pa === 'dj') { const B = Math.sin(f * 3.927), M = Math.sin(f * 1.96); s('aD', -.75 + M * .12, .2, -.1); s('bD', -.85); s('aE', -2.5 + B * .22, 0, .3); s('bE', -.4 - Math.abs(B) * .3); s('tronco', .14, M * .1); s('cabeca', .1 + Math.abs(B) * .2); hy -= Math.abs(B) * .03; }
       if (pa === 'fala') { const w = Math.sin(f * 1.3); s('aD', -.5 + w * .12, 0, -.2); s('bD', -1.15 + w * .2); }
       if (pa === 'braco') { s('aE', -2.7, 0, .25); s('bE', -.35); s('tronco', -.1); s('cabeca', -.25); }
       if (pa === 'tentaculos') { gira = u.girA || 0; s('quadril', .04); s('tronco', .04); s('aE', 0, 0, 1.45); s('aD', 0, 0, -1.45); s('bE', 0); s('bD', 0); s('cabeca', 0); }

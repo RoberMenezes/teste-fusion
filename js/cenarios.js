@@ -169,12 +169,13 @@ const FASES = [
     return c.fim({ nome: "Harry's Company", ceu: ['#3a4a86', '#b7a0c8', .9, 0, [-.5, .35, .8]], nevoa: ['#2b2a3c', 45, 420], sol: ['#e8dcff', 2.2, [-9, 17, 24]], amb: ['#8f9fc8', '#1d2a24', .8], teto: H - .8, poeira: '#9fb8b0', fora: F, env: .5 });
   },
   // 5 — TIMES SQUARE
-  () => {
-    const c = new Cena(0, 1), br = T('#b9b7b0', .8), am = T('#c89a18', .7), cal = T('#6a6864', .9); c.telas = [];
+  festa => { // festa: a mesma rua já limpa, para a abertura da DLC
+    const c = new Cena(0, festa ? 0 : 1), br = T('#b9b7b0', .8), am = T('#c89a18', .7), cal = T('#6a6864', .9); c.telas = [];
     c.chao(60, 150, T('#2c2d31', .85)); for (const s of [-1, 1]) { c.cx(s * 22, 0, 0, 10, .18, 150, cal); for (let z = -40; z < 40; z += 4) c.cx(s * 3.4, .002, z, .16, .012, 2.2, br); } for (let i = -8; i <= 8; i++) { c.cx(i * 1.6, .002, 22, .8, .012, 3, br); c.cx(i * 1.6, .002, -22.5, .8, .012, 3, br); } c.cx(-.25, .002, 0, .12, .014, 38, am); c.cx(.25, .002, 0, .12, .014, 38, am);
     const tela = (x, y, z, w, h, ry, inc = 0) => { const m = new THREE.MeshBasicMaterial({ color: 0xffffff }); m.userData.tela = 1; const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.set(0, ry, inc); c.g.add(o); c.telas.push(o); c.S.add(caixa(), T('#0c0c0e', .4, .5), { p: [x - Math.sin(ry) * .35, y, z - Math.cos(ry) * .35], s: [w + .6, h + .6, .6], r: [0, ry, inc] }); };
     for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const z = -66 + i * 20, h = 26 + (i * 37 + (s > 0 ? 13 : 0)) % 40, w = 16; c.predio(s * (27 + w / 2), z, w, h, 18, pick(['#4a4850', '#565158', '#3e4048', '#5c5650']), 0, i === 2 && s > 0 ? .06 : 0); if (i > 1 && i < 6) { tela(s * 26.4, 9 + (i % 2) * 3, z, 11 - i % 3 * 2, 8 + i % 2 * 3, -s * Math.PI / 2, i === 4 ? .08 : 0); c.cx(s * 26.7, .2, z, .5, 3.2, 15, p => Math.abs((p.z + 90) % 3 - 1.5) < 1.2 ? T('#0a0c12', .1, .4) : T('#2b2b30', .6)); c.cx(s * 26, 3.5, z, 1.6, .3, 15, T(pick(['#e02a6a', '#2a9de0', '#e0a92a', '#9a45ee']), .4, 0, 1.3)); } }
     c.predio(0, -62, 15, 78, 15, '#46444e'); tela(0, 13, -54.2, 12, 14, 0); tela(0, 28, -54.2, 12, 11, 0, .03); c.cx(0, 36, -54.4, 13, 1.4, .3, T('#e02a6a', .4, 0, 1.6)); c.predio(0, 66, 18, 44, 14, '#4b4952'); tela(0, 14, 58.8, 14, 9, Math.PI); c.linha(130, 26, 0, TAU, 70);
+    if (festa) { c.luz(0, 9, -20, '#ffb45a', 1.6, 34); return c.fim({ nome: 'Times Square', ceu: ['#0a1230', '#3a3f7a', .9, 1, [0, .3, -1]], nevoa: ['#1a2142', 34, 260], sol: ['#ffe9da', 2.6, [-10, 20, -8]], amb: ['#a49ccc', '#33282f', .6], poeira: '#ffd9a0', env: .6 }); }
     // arquibancada vermelha
     for (let i = 0; i < 8; i++) c.cx(0, 0, -26.5 - i * .9, 13, .4 + i * .42, .9, T('#a5121c', .35, .1, .12)); c.ob(0, -30, 6.6, 4, 0, 3);
     const TX = '#d9a013'; c.carro(-8, -7, .5, TX, 1); c.carro(8.5, -11, -.7, TX, 2); c.carro(-10.5, 9.5, 1.2, TX, 0); c.carro(9.5, 6, 2.4, TX, 1); c.carro(13.5, -3, .1, '#30343c', 0); c.carro(-14, -16, .3, '#6d1c1c', 1); c.carro(7.6, 17.5, 1.1, TX, 2); c.carro(-13.6, 20, -.2, '#c9ccd0', 0);

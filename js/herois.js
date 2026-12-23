@@ -81,20 +81,30 @@ const EL = {
         fim: () => { u.golem = false; u.r = .42; u.mods = u.mods.filter(m => m.n !== 'golem'); if (u.rig !== r) return; const q = u.vida / u.max; FX.explosao(centro(u), '#c98a4a', 3); FX.fumaca(centro(u), '#7a6a58', 14, 1.8, 1.2, 3); Som.toca('expl', .8); u.max = ant; u.vida = u.caido ? u.vida : Math.max(1, q * ant); poeRig(u, criaRig(u)); } }); } } }
 };
 const ORDEM_EL = ['fogo', 'trovao', 'solar', 'planta', 'gelo', 'vento', 'terra'];
-// o Mega Fire que ninguém controla escolhe o elemento sozinho, conforme a luta
-function elementoBot(u) {
-  const V = vivos(), feridos = V.filter(h => h.vida / h.max < .55).length, S = G.sold.filter(s => s.time === 'e' && !s.morto), perto = S.filter(s => distXZ(s.pos, u.pos) < 7).length, chefe = G.vil && !G.vil.some, p = { fogo: 1 + perto * .4, trovao: 1 + (chefe ? .6 : .2), solar: 1 + (S.length > 4 ? 1 : .3), planta: .6 + feridos * 1.6, gelo: 1 + (chefe ? .8 : 0), vento: 1 + perto * .25, terra: .7 + (u.vida / u.max < .45 ? 2 : 0) + perto * .3 };
-  p[u.el] = 0; if (u.elAnt) p[u.elAnt] *= .35; let r = Math.random() * ORDEM_EL.reduce((s, k) => s + p[k], 0); for (const k of ORDEM_EL) if ((r -= p[k]) < 0) return k; return u.el === 'fogo' ? 'gelo' : 'fogo';
+// o Mega Fire que ninguém controla troca de elemento só quando a situação pede (nunca por tempo)
+function situacoes(u) { // força de cada situação; 0 = não está acontecendo
+  const V = vivos(), S = G.sold.filter(s => s.time === 'e' && !s.morto), n = (a, b) => S.filter(s => { const d = distXZ(s.pos, u.pos); return d >= a && d < b; }).length, c = G.vil && !G.vil.some && !G.vil.morto ? distXZ(G.vil.pos, u.pos) : 99, vida = u.vida / u.max, fer = V.filter(h => h !== u && h.vida / h.max < .55).length, grave = V.some(h => h !== u && h.vida / h.max < .3), colado = n(0, 3.5), perto = n(0, 8), longe = n(8, 26);
+  return {
+    terra: vida < .4 ? 10 : 0,                        // ele está quase caindo: vira tanque
+    planta: grave || fer > 1 ? 8 : 0,                 // a equipe está machucada: lobos que curam
+    vento: colado > 2 ? 6 : 0,                        // cercado: martelo que empurra
+    fogo: perto > 2 ? 5 : 0,                          // grupo por perto: círculo de fogo
+    solar: longe > 3 ? 4 : 0,                         // muitos longe: raio gigante
+    trovao: c < 6 && perto < 3 ? 3 : 0,               // vilão colado: espada que paralisa
+    gelo: c >= 9 && c < 40 && perto < 3 ? 2 : 0       // vilão longe: flechas fortes
+  };
 }
 function botTroca(u, dt) {
-  const I = u.ia; I.el = (I.el === undefined ? rnd(7, 11) : I.el) - dt; if (I.el > 0 || !G.ativo || u.caido || u.hold || u.golem || u.laser || u.giraT || u.dash || u.trava > 0 || u.st.stun > 0 || u.cd.x > 0 || u.arco5 > 0 || Math.max(u.arg || 0, u.esp || 0, u.tro || 0, u.mart || 0) > G.t) return;
-  I.el = rnd(13, 19); const a = u.el; if (trocaElemento(u, elementoBot(u))) u.elAnt = a;
+  const I = u.ia; if ((I.ve = (I.ve || 0) - dt) > 0) return; I.ve = .3; const p = situacoes(u); let m = null; for (const k of ORDEM_EL) if (p[k] > 0 && (!m || p[k] > p[m])) m = k;
+  if (!m || m === u.el || p[u.el] >= p[m]) { I.sit = null; return; } if (I.sit !== m) { I.sit = m; I.sitN = 0; } // a situação precisa durar um pouco, para não trocar à toa
+  if (++I.sitN < (p[m] > 7 ? 2 : 5) || !G.ativo || u.caido || u.hold || u.golem || u.laser || u.giraT || u.dash || u.trava > 0 || u.st.stun > 0 || u.cd.x > 0 || u.arco5 > 0 || Math.max(u.arg || 0, u.esp || 0, u.tro || 0, u.mart || 0) > G.t) return;
+  if (trocaElemento(u, m)) I.sit = null;
 }
 function trocaElemento(u, el) {
   if (u.id !== 'megafire' || u.caido || u.el === el) return false; const ant = u.el, k = u.vida / u.max, d = EL[el]; anda(u, 'troca', .75); poe(u, 'inv', 1.1); u.trava = .7; Falas.diz('megafire', 'MEGA FIRE, TROCA ELEMENTAL!!', { voz: 'troca', p: 3 });
   depois(.55, () => { if (u.caido) return; u.el = el; u.arg = u.esp = u.tro = u.arco5 = u.mart = 0; u.max = d.vida || 300; u.vida = Math.max(1, k * u.max); poeRig(u, MODELO.megafire(el)); u.altV = 1.2; FX.esferaLuz(centro(u), d.cor, 4.5, .32, 3); FX.luz(centro(u), d.cor, 8, .35); FX.faiscas(centro(u), d.cor, 30, 8, .5, .2); if (u === G.ctrl) G.clarao = { c: d.cor, t: .22 }; Som.toca('ultimate', u === G.ctrl ? .7 : .35); });
   depois(1.5, () => { Falas.diz(el, d.fala, { p: 2 }); if (ant === 'terra' && el === 'trovao') Falas.seq([['trovao', 'Sai daí. Esse trono vai ser meu.'], ['terra', 'Já esquentei o lugar para você, maninho!']], 'trono'); if (ant === 'fogo' && el === 'solar') Falas.seq([['solar', 'O que você quebrou dessa vez?'], ['fogo', '...Só um pouquinho de tudo.']], 'quebrou'); });
-  u.cd.x = u === G.ctrl ? 8 : 2; u.cd.a = .8; return true;
+  u.cd.x = 8; u.cd.a = .8; return true;
 }
 // quem recebe o Soro turbo: o aliado na mira; o bot prefere quem está jogando
 function alvoSoro(u) { const L = vivos().filter(h => h !== u && !h.fora); if (!L.length) return u; if (u !== G.ctrl) return L.includes(G.ctrl) ? G.ctrl : pick(L); const o = centro(u), d = dirMira(u), n = h => { const v = centro(h).sub(o), l = v.length(); return v.dot(d) / (l || 1) - l * .01; }; return L.sort((a, b) => n(b) - n(a))[0]; }

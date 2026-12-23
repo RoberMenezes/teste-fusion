@@ -152,10 +152,11 @@ const Som = {
   },
   mus: null,
   musica(tipo) { // laço simples de graves e percussão
-    clearInterval(this.mus); this.mus = null; if (!tipo) return; let p = 0; const N = { menu: [55, 55, 65.4, 49], luta: [55, 55, 65.4, 73.4], final: [49, 58.3, 46.2, 55] }[tipo] || [55], bpm = tipo === 'menu' ? 84 : tipo === 'final' ? 138 : 126;
+    clearInterval(this.mus); this.mus = null; if (!tipo) return; let p = 0; const N = { menu: [55, 55, 65.4, 49], luta: [55, 55, 65.4, 73.4], final: [49, 58.3, 46.2, 55], festa: [65.4, 98, 110, 87.3] }[tipo] || [55], bpm = tipo === 'menu' ? 84 : tipo === 'final' ? 138 : tipo === 'festa' ? 120 : 126;
     this.mus = setInterval(() => {
       if (!this.ctx || this.mudo || document.hidden) return; const n = N[(p / 16 | 0) % N.length], b = p % 16;
       if (tipo === 'menu') { if (b === 0) { this.tom(n, n, 2.6, .09, 'triangle'); this.tom(n * 3, n * 3, 2.4, .025); } if (b === 8) this.tom(n * 4, n * 4, 1.4, .02); }
+      else if (tipo === 'festa') { const k = (p / 16 | 0) % 4 === 2 ? 1.189 : 1.26; if (b % 4 === 0) this.tom(125, 42, .17, .22); if (b % 8 === 4) this.chiado(2600, 900, .13, .1); if (b % 4 === 2) this.chiado(9000, 7000, .05, .04, 1, 'highpass'), this.tom(n, n, .2, .1, 'sawtooth'); if (b % 8 === 0 || b % 8 === 3 || b % 8 === 6) for (const q of [4, 4 * k, 6]) this.tom(n * q, n * q, .16, .024, 'square'); const m = [8, 0, 12, 10.08, 8, 0, 12, 0, 16, 0, 12, 0, 8 * k, 12, 0, 0][b]; if (m) this.tom(n * m, n * m, .14, .03, 'triangle'); }
       else { if (b % 4 === 0) this.tom(120, 40, .16, .2); if (b % 8 === 4) this.chiado(2500, 900, .12, .09); if (b % 2 === 0) this.tom(n * (b % 8 === 6 ? 1.5 : 1), n, .17, .09, 'sawtooth'); if (b % 4 === 2) this.chiado(9000, 7000, .04, .035, 1, 'highpass'); if (b === 0) this.tom(n * 4, n * 4, 1.2, .025, 'triangle'); }
       p++;
     }, 60000 / bpm / 4);

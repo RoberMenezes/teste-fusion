@@ -130,7 +130,7 @@ const semPiso = (x, z) => !!(G.cena.piso && !G.cena.piso(x, z));
 function chaoEm(u) { let y = G.cena.piso && (u.pos.y < -.6 || semPiso(u.pos.x, u.pos.z)) ? -60 : 0; for (const o of G.cena.obst) if (o.h < 3.2 && u.pos.y >= o.h - .35) { const dx = u.pos.x - o.x, dz = u.pos.z - o.z; if (dx * dx + dz * dz > (o.R + .2) * (o.R + .2)) continue; if (o.r ? Math.hypot(dx, dz) < o.r : Math.abs(dx * o.c - dz * o.s) < o.hx + .15 && Math.abs(dx * o.s + dz * o.c) < o.hz + .15) y = Math.max(y, o.h); } return y; }
 function move(u, dir, dt) { // dir: desejo de movimento (0..1)
   if (G.cena.desvia) dir = G.cena.desvia(u, dir);
-  const s = u.st, preso = s.stun > 0 || s.root > 0 || u.caido || u.trava > 0; let v = u.velB * val(u, 'spd') * (s.slow > 0 ? 1 - (s.slowK || .4) : 1); if (u.trava > 0) u.trava -= dt;
+  const s = u.st, preso = s.stun > 0 || s.root > 0 || u.caido || u.trava > 0; let v = u.velB * val(u, 'spd') * (s.slow > 0 ? 1 - (s.slowK || .4) : 1) * (u.corre && u === G.ctrl ? 1.45 : 1); if (u.trava > 0) u.trava -= dt;
   if (u.dash) { const d = u.dash; d.t -= dt; u.vel.x = d.v.x; u.vel.z = d.v.z; if (d.v.y) u.vel.y = d.v.y, d.v.y = 0; if (d.passo) d.passo(dt); if (d.t <= 0) { u.dash = null; u.vel.multiplyScalar(.3); if (d.fim) d.fim(); } }
   else { const k = u.pos.y > .3 && !u.prancha && !u.voa ? 4 : 11, tx = preso ? 0 : dir.x * v, tz = preso ? 0 : dir.z * v; u.vel.x = damp(u.vel.x, tx, k, dt); u.vel.z = damp(u.vel.z, tz, k, dt); }
   u.pos.x += (u.vel.x + u.imp.x) * dt; u.pos.z += (u.vel.z + u.imp.z) * dt; const e = Math.exp(-6 * dt); u.imp.multiplyScalar(e);

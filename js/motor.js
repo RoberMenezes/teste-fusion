@@ -29,7 +29,7 @@ function solta(rig) { if (rig.reserva) { (RESERVA[rig.reserva] = RESERVA[rig.res
 function mod(u, n, k, t) { u.mods = u.mods.filter(m => m.n !== n); u.mods.push(Object.assign({ n, t }, k)); }
 const val = (u, k) => u.mods.reduce((a, m) => a * (m[k] === undefined ? 1 : m[k]), 1);
 function poe(u, s, t, k) { // efeitos: stun, root, slow, blind, inv, mark, vuln
-  if (u.morto || u.caido) return; if (u.st.inv > 0 && s !== 'inv') return;
+  if (u.morto || u.caido || u.firme > G.t && (s === 'stun' || s === 'root')) return; if (u.st.inv > 0 && s !== 'inv') return;
   if (u.tipo === 'vilao' && (s === 'stun' || s === 'root')) { if (s === 'stun') { if (G.t < (u.resist || 0)) return; t = Math.min(t, 2.2); u.resist = G.t + t + 5; } }
   u.st[s] = Math.max(u.st[s] || 0, t); if (k !== undefined) u.st[s + 'K'] = k;
 }
@@ -38,7 +38,7 @@ function barreira(a, b, time) { // parede ou escudo entre dois pontos
   for (const w of G.barr) { if (w.time === time || w.off) continue; const c = Math.cos(w.yaw), s = Math.sin(w.yaw), hx = c * w.w / 2, hz = -s * w.w / 2, t = seg(a.x, a.z, b.x, b.z, w.x - hx, w.z - hz, w.x + hx, w.z + hz); if (t >= 0 && lerp(a.y, b.y, t) < (w.y || 0) + w.h) return w; }
 }
 function bateBarr(w, v, p) { if (w.dano) w.dano(v); FX.faiscas(p, w.cor, 5, 3, .3, .12); Som.toca('escudo', .5); }
-function noObst(x, y, z, r = 0) { for (const o of G.cena.obst) { if (y > o.h) continue; const dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz > (o.R + r) * (o.R + r)) continue; if (o.r) return o; const lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c; if (Math.abs(lx) < o.hx + r && Math.abs(lz) < o.hz + r) return o; } }
+function noObst(x, y, z, r = 0) { if (G.cena.raio && y < 9 && Math.hypot(x, z) > G.cena.raio + .9 - r) return G.cena; for (const o of G.cena.obst) { if (y > o.h) continue; const dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz > (o.R + r) * (o.R + r)) continue; if (o.r) return o; const lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c; if (Math.abs(lx) < o.hx + r && Math.abs(lz) < o.hz + r) return o; } }
 function linhaLivre(a, b) { const d = b.clone().sub(a), n = Math.ceil(d.length() / .6); for (let i = 1; i < n; i++) { const t = i / n; if (noObst(a.x + d.x * t, a.y + d.y * t, a.z + d.z * t)) return false; } return true; }
 // A ultimate carrega com dano e cura; cd.x guarda quantos pontos ainda faltam
 const CARGA = { DPS: 5000, Vanguarda: 5000, Suporte: 5000 };
@@ -47,7 +47,7 @@ function dano(alvo, v, de, o = {}) {
   if (!alvo || alvo.morto || alvo.caido || alvo.fora || alvo.some || alvo.st.inv > 0 || !G.ativo) return 0;
   const time = de ? de.time : 'e'; if (time === alvo.time) return 0; const cp = centro(alvo), op = o.o || (de && centro(de));
   if (alvo.time === 'h' && op && !o.fura) { const w = barreira(op, cp, 'e'); if (w) { bateBarr(w, v, cp); return 0; } }
-  if (de) { v *= val(de, 'dmg'); if (de.time === 'h' && de !== G.ctrl && de.tipo === 'heroi' && !o.bruto) v *= .62; if (de.time === 'e') v *= (G.dif || 1) * NIVEIS[nivel][2]; }
+  if (de) { v *= val(de, 'dmg'); if (de.time === 'h' && de !== G.ctrl && de.tipo === 'heroi' && !o.bruto) v *= de.bot ? .42 : .62; if (de.time === 'e') v *= (G.dif || 1) * NIVEIS[nivel][2]; }
   if (alvo.bloq && time === 'h' && op && alvo.bloq(v, op)) return 0; // escudo dos cavaleiros
   if (alvo.st.vib > 0) v *= 1.6; // marca de vibranium da Shurick
   if (alvo.st.vuln > 0) v *= 1 + (alvo.st.vulnK || .05); v *= val(alvo, 'def');

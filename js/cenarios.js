@@ -29,6 +29,18 @@ vec2 q=abs(fract(uvw/4.)-.5);junta=smoothstep(.488,.496,max(q.x,q.y));poca=smoot
 vec2 q=abs(fract(uvw/3.)-.5);junta=smoothstep(.492,.496,max(q.x,q.y));diffuseColor.rgb+=.02*smoothstep(.02,.0,abs(fbm(uvw*.8)-.5));poca=.6;
 #endif
 diffuseColor.rgb*=1.-.6*junta;diffuseColor.rgb*=1.-.45*poca;}
+
+#if PISO>=10
+if(vMt.y<.01&&vMt.x>.9&&vMt.x<.985&&vMt.z<.01){
+#if PISO==11
+float lg=atan(vWp.x,vWp.z)*32.;
+#else
+float lg=aw.x>aw.z?vWp.z:vWp.x;
+#endif
+vec2 bq;float ta;if(aw.y>.6){bq=vWp.xz/vec2(2.3,1.7);ta=.05;bq.x+=.5*mod(floor(bq.y),2.);}else{bq=vec2(lg/1.25,vWp.y/.62);bq.x+=.5*mod(floor(bq.y),2.)+.22*h21(vec2(floor(bq.y),3.));ta=.09;}
+vec2 id=floor(bq),fb=abs(fract(bq)-.5)+.03*n2(uvw*5.);float jb=smoothstep(.5-ta*.62,.5-ta*.12,fb.x*(aw.y>.6?1.:1.06))+smoothstep(.5-ta,.5-ta*.3,fb.y);jb=clamp(jb,0.,1.);float tn=h21(id+7.);
+diffuseColor.rgb*=.66+.62*tn;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.92,.8),step(.7,h21(id+31.)));diffuseColor.rgb*=.8+.35*n2(uvw*26.);diffuseColor.rgb*=1.-.74*jb;}
+#endif
 float mk=smoothstep(.62-.2*uF,.75,fbm(vWp.xz*.13+11.)),rk=chao?1.-smoothstep(.0,.05,racha(vWp.xz*.33)):0.;float brilhoR=rk*mk*uF*2.;diffuseColor.rgb*=1.-.8*rk*mk;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(mix(vMt.x+(g2-.5)*.2,.07,poca),.05,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMt.y;')

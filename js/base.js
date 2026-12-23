@@ -17,7 +17,8 @@ const C = h => corCache[h] || (corCache[h] = new THREE.Color(h).convertSRGBToLin
 
 // tinta: cor, aspereza, metal, brilho
 const tintas = {};
-function T(c, r = .8, m = 0, e = 0) { const k = c + '|' + r + '|' + m + '|' + e; return tintas[k] || (tintas[k] = { c: C(c), r, m, e }); }
+let TROCA_COR = null; // quando ligada, muda as cores de quem está sendo modelado (Reverso, golem azul, fera vermelha)
+function T(c, r = .8, m = 0, e = 0) { if (TROCA_COR) c = TROCA_COR(c, e); const k = c + '|' + r + '|' + m + '|' + e; return tintas[k] || (tintas[k] = { c: C(c), r, m, e }); }
 
 function matCorpo(o = {}) {
   const m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 1 }, o));

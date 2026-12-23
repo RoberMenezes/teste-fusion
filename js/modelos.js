@@ -10,7 +10,8 @@ function deforma(d) {
   P.x += (g(.62, -.1, .2, .13) - g(-.62, -.1, .2, .13)) * .008;
   return P;
 }
-function cabeca(M, o) {
+function cabeca(M, o) { const tc = TROCA_COR; TROCA_COR = null; cabeca1(M, o); TROCA_COR = tc; }
+function cabeca1(M, o) {
   const r = Object.assign({ iris: '#5a3a22', esclera: '#f4f0ea', inc: .2, boca: 'neutra', sobr: '#1c1716' }, o.rosto || {}), pele = o.peleT, gg = new THREE.SphereGeometry(1, 46, 34), P = gg.attributes.position, d = v3();
   const base = [];
   for (let i = 0; i < P.count; i++) { d.fromBufferAttribute(P, i).normalize(); base.push(d.clone()); const q = deforma(d); P.setXYZ(i, q.x, q.y, q.z); } gg.computeVertexNormals();
@@ -52,7 +53,7 @@ function cabelo(M, o) {
   for (let i = 0; i < k.n; i++) {
     const y = 1 - 2 * (i + .5) / k.n, f = i * 2.39996, r = Math.sqrt(1 - y * y), d = v3(Math.cos(f) * r, y, Math.sin(f) * r); if (corta(d)) continue;
     const p = deforma(d), fl = v3(k.dir[0], k.dir[1] - Math.max(0, -d.z) * (k.nuca === undefined ? 1.1 : k.nuca) - Math.max(0, Math.abs(d.x) - .5) * .5, k.dir[2]), D = fl.addScaledVector(d, -fl.dot(d)).normalize().addScaledVector(d, k.esp).add(v3(R() - .5, R() - .5, R() - .5).multiplyScalar(k.curto ? .22 : k.liso ? .1 : .5)), cp = k.comp * (1 - k.var / 2 + R() * k.var) * (k.compF ? k.compF(d) : 1); if (k.curto && Math.abs(d.x) > .8 && d.z > -.1 && d.y < .15) continue;
-    if (k.liso) p.multiplyScalar(1.045); if (k.curto && d.y > .05 && i % 5 === 0) M.add(mecha(p.clone().multiplyScalar(1.035), D.clone().multiplyScalar(1.5).addScaledVector(d, .55), .013 + R() * .007, .0058, 0, null, 2), tinta(d)); M.add(mecha(p, D, cp, k.larg * 1.35 * (.8 + R() * .5), k.queda, k.liso ? d.clone().multiplyScalar(-(k.abraca || cp * (k.curto ? 12.5 : 9))) : null), tinta(d));
+    if (k.liso) p.multiplyScalar(1.045); if (k.curto && d.y > .05 && i % 5 === 0) M.add(mecha(p.clone().multiplyScalar(1.035), D.clone().multiplyScalar(1.5).addScaledVector(d, .55), (.013 + R() * .007) * (k.pontas || 1), .0058 * (k.pontas ? 2.1 : 1), 0, null, k.pontas ? 4 : 2), tinta(d)); M.add(mecha(p, D, cp, k.larg * 1.35 * (.8 + R() * .5), k.queda, k.liso ? d.clone().multiplyScalar(-(k.abraca || cp * (k.curto ? 12.5 : 9))) : null), tinta(d));
   }
   for (let i = 0; i < k.franja; i++) { const x = lerp(-.75, .75, (i + .5) / k.franja), d = dirF(x, k.testa + .1 - x * x * .1), p = deforma(d).multiplyScalar(1.03), L = k.lado || 0; if (k.franjaDe && !k.franjaDe(x)) continue; M.add(mecha(p, v3(x * .5 + L, .15, .8), (k.compFr || .075) * (.8 + R() * .4), k.larg * 1.05, 1.9), tinta(d)); }
 }
@@ -150,10 +151,10 @@ const MODELO = {
       esc: .93, pele: PELE.clara, larg: .92, camisa: v, calca: v2, bota: b, luva: b,
       pinta: { tronco: p => { const y = p.y - .27 - Math.abs(p.x) * 1.25 - zig(p.x, .028, 13); return p.z > 0 && y > 0 && y < .045 ? b : null; } },
       rosto: { esclera: '#08080a', iris: '#ffffff', pupila: '#ffffff', brilhoOlho: .35, inc: .34, sobr: '#e9e7e2' },
-      cabelo: { cor: '#f3f1ec', curto: .066, n: 170, comp: .125, larg: .022, esp: .6, dir: [.35, .8, -.5], queda: .12, franja: 9, lado: .3, compFr: .095 }
+      cabelo: { cor: '#f3f1ec', curto: .06, pontas: 3.2, n: 170, comp: .125, larg: .022, esp: .6, dir: [0.25, .4, -.4], queda: .12, franja: 9, lado: .3, compFr: .095 }
     });
   },
-  megafire(el = 'fogo') {
+  megafire(el = 'fogo', muda) { // muda: a Light e o Reverso usam o mesmo corpo com outras cores e outro cabelo
     const preto = T('#131316', .55), W = { trovao: ['#a80f14', '#131316'], fogo: ['#1d1a1b', '#d9541c'], solar: ['#ece9e2', '#1b1b1f'], planta: ['#1d5c28', '#121a13'], gelo: ['#d8ecf5', '#2f7fb0'], vento: ['#1b2f63', '#e6ebf2'], terra: ['#5b3a22', '#1c1613'] }[el], A = T(W[0], .75), B = T(W[1], .65), cl = T(CORES_EL[el], .45, .1, .45);
     const pinta = {
       trovao: { tronco: p => { const a = Math.abs(p.x); if (p.y > .41 - a * .5 && p.y > .36 + zig(p.x, .02, 14)) return preto; if (Math.abs(p.y - .24 - zig(p.x, .025, 9)) < .014 && p.z > 0) return preto; if (p.y < .07 && a > .06 + p.y * 1.2) return preto; }, ante: p => Math.abs(p.y + .1 + zig(p.x + p.z, .015, 20)) < .012 ? preto : null },
@@ -164,11 +165,11 @@ const MODELO = {
       vento: { tronco: p => Math.abs(p.y - .2 - Math.sin(p.x * 14) * .04) < .025 ? T('#e6ebf2', .7) : null, braco: p => p.y < -.2 ? T('#e6ebf2', .7) : null },
       terra: { tronco: p => p.y > .33 + zig(p.x, .02, 7) || Math.abs(p.x) > .13 ? T('#2a1e17', .8) : Math.abs(p.x) < .03 && p.y < .3 ? T('#2a1e17', .8) : null }
     }[el];
-    const r = humano({
+    const r = humano((muda || (o => o))({
       esc: .93, pele: PELE.clara, larg: el === 'terra' ? 1.12 : .92, camisa: A, calca: { trovao: T('#17171a', .7), fogo: T('#dd6a1c', .75), solar: T('#e9e6df', .8), planta: B, gelo: T('#e4eff5', .75), vento: T('#15224a', .8), terra: T('#2a201a', .85) }[el], bota: { trovao: T('#2c2c30', .5), fogo: T('#f0bc22', .5), solar: T('#e9e6df', .6), planta: T('#26401f', .7), gelo: T('#2f7fb0', .4), vento: T('#e6ebf2', .5), terra: T('#3a281b', .8) }[el],
       luva: el === 'solar' ? null : T(el === 'gelo' ? '#bfe6f5' : el === 'planta' ? '#1a2b18' : '#101012', .55), pinta, cinto: el === 'trovao' || el === 'terra' ? preto : null,
       rosto: { iris: '#3b2618', inc: .26, sobr: '#141112', marcas: el === 'trovao' ? (x, y) => Math.abs(x - .37 - zig(y, .05, 3)) < .055 && y > -.35 && y < .52 ? T('#d3131b', .5, 0, .5) : null : null },
-      cabelo: { cor: '#171516', curto: .058, n: 170, comp: .1, larg: .02, esp: .6, dir: [.6, .4, -.7], queda: .35, franja: 9, lado: .3, compFr: .085 },
+      cabelo: { cor: '#171516', curto: .06, pontas: 3.2, n: 170, comp: .1, larg: .02, esp: .6, dir: [0.2, .4, -.4], queda: .35, franja: 9, lado: .3, compFr: .085 },
       cabecaExtra: el === 'solar' ? M => { M.add(new THREE.SphereGeometry(1, 28, 14, 0, TAU, 0, Math.PI * .46), T('#eeebe4', .7), { p: [0, .03, -.01], s: [.119, .125, .14], r: [-.12, 0, 0] }); M.add(cil(24), T('#eeebe4', .7), { p: [0, .058, .115], s: [.088, .01, .085], r: [.12, 0, 0] }); for (const x of [-.045, 0, .045]) M.add(caixa(), T('#ef7a1a', .4, 0, .8), { p: [x, .066, .135], s: [.012, .006, .08], r: [.12, x * 4, 0] }); M.add(caixa(), T('#ef7a1a', .4, 0, .8), { p: [0, .072, .108], s: [.13, .006, .012] }); } : el === 'gelo' ? M => { M.add(loft([[-.16, .13, .13, -.03], [0, .14, .145, -.03], [.1, .125, .14, -.03], [.165, .06, .08, -.05]], { a0: 2.35, a1: 7.07, aberto: 1, nu: 30 }), T('#cfe4ef', .85)); } : null,
       extra: (M, rig) => {
         M.bE.add(cil(18), T('#e8761a', .35, .3), { p: [0, -.225, 0], s: [.043, .045, .045] }); M.bE.add(cil(18), T('#2a2a2e', .3, .7), { p: [.042, -.225, 0], s: [.026, .016, .026], r: [0, 0, Math.PI / 2] }); M.bE.add(cil(18), cl, { p: [.051, -.225, 0], s: [.019, .006, .019], r: [0, 0, Math.PI / 2] });
@@ -209,17 +210,17 @@ const MODELO = {
         }, false); mt.position.y = -.34; mt.rotation.z = Math.PI / 2; }
         if (el === 'vento') { M.tronco.add(toro(.35, 22), T('#e6ebf2', .9), { p: [0, .48, 0], s: [.085, .08, .1], r: [Math.PI / 2, 0, 0] }); rig.novoProp('cachecol', 'tronco', m => m.add(mecha(v3(.03, .47, -.08), v3(.2, .1, -1), .65, .055, .5, null, 8), T('#e6ebf2', .9))); const b = new Molde(); b.add(loft([[-.62, .05, .02], [-.4, .17, .03], [.4, .17, .03], [.72, .04, .02, .06]], { nu: 26, nv: 18 }).rotateX(Math.PI / 2), p => Math.abs(p.x) < .02 || Math.abs(p.x) > .14 ? T('#7fb0ff', .3, .2, 1.2) : T('#1a2c5e', .3, .6)); for (const x of [-.12, .12]) { b.add(cil(14, .7), T('#c7ccd6', .3, .9), { p: [x, -.03, -.5], s: [.05, .16, .05], r: [Math.PI / 2, 0, 0] }); b.add(esfera(10), T('#9fd0ff', .4, 0, 4), { p: [x, -.03, -.6], s: .035 }); } const mm = b.malha(rig.mat); mm.position.y = -.03; rig.g.add(mm); rig.prop.prancha = mm; }
       }
-    });
+    }));
     return r;
   },
-  fern() {
+  fern(muda) {
     const az = T('#1f4fa0', .7), ve = T('#a8141c', .45), am = T('#f2bd1d', .35, .35, .15);
-    return humano({
+    return humano((muda || (o => o))({
       esc: 1.05, pele: PELE.clara, larg: 1.2, ombro: 1.08, camisa: az, luva: ve, luvaH: .06, bota: ve, botaH: .27, gola: az,
       pinta: { tronco: p => { const a = Math.abs(p.x); if (p.z > -.03 && p.y > .3) { const k = a - (p.y - .3) * .85 - .02; if (Math.abs(k) < .016) return am; if (Math.abs(k - .032) < .016) return ve; } if (p.y < .09 && a > .07 + p.y * .9) return ve; } },
-      rosto: { iris: '#4b2f1c', sobr: '#171314', inc: .16 }, cabelo: { cor: '#161314', curto: .042, n: 190, comp: .055, larg: .014, esp: .9, dir: [0, .5, -.6], queda: 0, testa: .56 },
+      rosto: { iris: '#4b2f1c', sobr: '#171314', inc: .16 }, cabelo: { cor: '#161314', curto: .06, pontas: 3.2, n: 190, comp: .055, larg: .014, esp: .9, dir: [0.1, .4, -.4], queda: 0, testa: .56 },
       extra: M => { for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, L = i % 2 ? .055 : .098; M.tronco.add(mecha(v3(Math.sin(a) * .01, .3 + Math.cos(a) * .01, .148), v3(Math.sin(a), Math.cos(a), .12), L, .021), am); } M.tronco.add(esfera(12), am, { p: [0, .3, .146], s: [.034, .034, .016] }); for (const l of ['E', 'D']) M['b' + l].add(esfera(12), ve, { p: [0, -.31, .004], s: [.042, .056, .05] }); }
-    });
+    }));
   },
   glilda() {
     const li = T('#a98bc4', .92), alg = T('#f4efe8', 1), mar = T('#7b5236', .85), esc = T('#2b211c', .85);
@@ -239,7 +240,7 @@ const MODELO = {
     return humano({
       esc: .89, pele: PELE.clara, larg: .88, camisa: az, manga: pr, calca: pr, luva: T('#0f1013', .5), bota: T('#101116', .4), botaH: .24, gola: pr,
       pinta: { tronco: p => { const a = Math.abs(p.x), z = zig(p.y, .018, 12); if (a + z > .13) return pr; if (Math.abs(p.y - .23 - zig(p.x, .03, 9)) < .011 && p.z > 0) return pr; if (Math.abs(a + z - .126) < .006) return li; if (p.y > .41 - a * .7) return pr; }, coxa: p => p.y > -.07 + zig(p.x + p.z, .045, 10) ? az : Math.abs(p.x * p.lado - .06) < .006 ? li : null, canela: p => Math.abs(p.z) < .008 && p.x * p.lado > 0 ? li : null, ante: p => Math.abs(p.z) < .006 ? li : null },
-      rosto: { iris: '#2d8fe0', sobr: '#1c5f9c', inc: .24, boca: 'sorriso' }, cabelo: { cor: '#1f7fcb', curto: .06, n: 180, comp: .115, larg: .021, esp: .75, dir: [-.3, .6, -.7], queda: .15, franja: 6, lado: -.4 },
+      rosto: { iris: '#2d8fe0', sobr: '#1c5f9c', inc: .24, boca: 'sorriso' }, cabelo: { cor: '#1f7fcb', curto: .06, pontas: 3.2, n: 180, comp: .115, larg: .021, esp: .75, dir: [-0.2, .4, -.4], queda: .15, franja: 6, lado: -.4 },
       extra: (M, r) => { M.tronco.add(loft([[.44, .088, .08], [.51, .1, .086, -.01]], { nu: 26, nv: 2, aberto: 1 }), pr); for (const l of ['E', 'D']) r.novoProp('garra' + l, 'b' + l, m => { for (let i = 0; i < 4; i++) m.add(mecha(v3(0, -.35, .035 - i * .022), v3(0, -1, .1), .2, .011, 0, v3(0, 0, .5)), T('#2f6bff', .2, 0, 3)); }, false); }
     });
   },
@@ -262,7 +263,7 @@ const MODELO = {
       esc: .98, pele: PELE.clara, larg: .94, camisa: ol, manga: ma, luva: pr, luvaH: .1, calca: T('#3b3e26', .85), bota: pr, botaH: .28, cinto: T('#33211a', .6), gola: ol,
       pinta: { tronco: p => p.z > 0 && Math.abs(p.x) < .008 ? T('#2e311b', .8) : null },
       rosto: { iris: '#3a2a1e', sobr: '#b34f7c', inc: .05, boca: 'neutra' },
-      cabelo: { cor: '#e578a8', curto: .062, n: 230, comp: .105, larg: .021, esp: .75, dir: [0, -.2, -.6], queda: .7, franja: 10, compFr: .07, atras: -.6, lados: -.35, var: .6 },
+      cabelo: { cor: '#e578a8', curto: .06, pontas: 3.2, n: 230, comp: .105, larg: .021, esp: .75, dir: [0.15, .4, -.4], queda: .7, franja: 10, compFr: .07, atras: -.6, lados: -.35, var: .6 },
       extra: (M, r) => { for (const l of ['E', 'D']) r.novoProp('sabre' + l, 'b' + l, m => sabre(m, 0, -.32, 0)); cauda(r, 'quadril', 9, .024, 1.15, T('#1f5fd6', .5), (m, s) => { m.add(cone(4), T('#123f9e', .45), { p: [0, s + .05, 0], s: [.055, .12, .02] }); m.add(mecha(v3(.0, s * .3, .03), v3(0, .25, 1), .6, .017, -.2, null, 8), aco); m.add(toro(.16, 14, 3.3), our, { p: [0, s * .3, .02], s: .045, r: [0, Math.PI / 2, 0] }); }); }
     });
   },
@@ -270,7 +271,7 @@ const MODELO = {
     const ci = T('#3a3c42', .8), ro = T('#e23b8c', .5, 0, .25), br = T('#e9e5de', .9), pr = T('#141416', .5);
     return humano({
       musc: 0, esc: .99, pele: PELE.clara, camisa: br, manga: ci, calca: T('#1d1d21', .8), bota: pr, botaH: .3, luva: pr, luvaH: .22, cinto: T('#2c2320', .5),
-      rosto: { iris: '#5a3a20', sobr: '#141112', inc: .14, boca: 'sorriso' }, cabelo: { cor: '#151314', curto: .058, n: 190, comp: .11, larg: .018, esp: .4, dir: [0, .35, -1], queda: .05, testa: .54 },
+      rosto: { iris: '#5a3a20', sobr: '#141112', inc: .14, boca: 'sorriso' }, cabelo: { cor: '#151314', curto: .06, pontas: 3.2, n: 190, comp: .11, larg: .018, esp: .4, dir: [-0.1, .4, -.4], queda: .05, testa: .54 },
       extra: (M, r) => {
         M.tronco.add(loft([[-.04, .17, .125], [.12, .16, .12], [.28, .19, .135], [.4, .19, .12], [.47, .12, .095]], { nu: 34, nv: 16, a0: 2.05, a1: 7.37, aberto: 1, pow: 2.4 }), p => p.z > .07 && Math.abs(p.x) < .095 ? ro : ci);
         M.tronco.add(loft([[.43, .1, .085], [.53, .125, .1, -.02]], { nu: 26, nv: 3, a0: 2.2, a1: 7.2, aberto: 1 }), ci);
@@ -285,7 +286,7 @@ const MODELO = {
     const mr = T('#5e3420', .5), pr = T('#121113', .7), pra = T('#c8ccd4', .15, 1);
     return humano({
       musc: 0, esc: 1.04, pele: PELE.bege, larg: 1.12, camisa: pr, manga: mr, calca: T('#1a1a1e', .6), bota: T('#141313', .4), botaH: .28, cinto: T('#26201e', .4, .2),
-      rosto: { cheio: '#c81218', brilhoOlho: .9, sobr: '#0f0d0e', inc: .26, boca: 'sorriso' }, cabelo: { cor: '#121011', curto: .07, n: 230, comp: .135, larg: .02, esp: .4, dir: [0, -.3, -.6], queda: .8, franja: 8, lado: .45, atras: -.7, lados: -.4, var: .6 },
+      rosto: { cheio: '#c81218', brilhoOlho: .9, sobr: '#0f0d0e', inc: .26, boca: 'sorriso' }, cabelo: { cor: '#121011', curto: .06, pontas: 3.2, n: 230, comp: .135, larg: .02, esp: .4, dir: [0.2, .4, -.4], queda: .8, franja: 8, lado: .45, atras: -.7, lados: -.4, var: .6 },
       cabecaExtra: M => { for (const s of [-1, 1]) for (const y of [-.045, -.095]) M.add(toro(.12, 20), pra, { p: [s * .112, y, -.004], s: .023 + (y < -.06 ? .006 : 0), r: [0, Math.PI / 2, 0] }); },
       extra: (M, r) => {
         M.tronco.add(loft([[-.03, .178, .132], [.12, .172, .128], [.28, .208, .142], [.4, .205, .125], [.47, .13, .1]], { nu: 36, nv: 18, a0: 2.1, a1: 7.32, aberto: 1, pow: 2.4 }), mr);
@@ -354,7 +355,7 @@ const MODELO = {
     return humano({
       esc: .92, pele: PELE.clara, larg: .93, camisa: pr, luva: T('#08080a', .5), bota: T('#0a0a0d', .5), gola: pr, cinto: T('#1b1d24', .4, .3),
       pinta: { tronco: p => p.z > 0 && Math.abs(p.y - .2 - Math.abs(p.x) * .8) < .004 ? az : p.y > .38 + zig(p.x, .02, 9) ? T('#17181f', .6) : null },
-      rosto: { semOlhos: 1, semOrelha: 0, boca: '' }, cabelo: { cor: '#131316', curto: .064, n: 210, comp: .12, larg: .022, esp: .65, dir: [0, .0, -.8], queda: .6, atras: -.65, lados: -.35, var: .6 },
+      rosto: { semOlhos: 1, semOrelha: 0, boca: '' }, cabelo: { cor: '#131316', curto: .06, pontas: 3.2, n: 210, comp: .12, larg: .022, esp: .65, dir: [-0.15, .4, -.4], queda: .6, atras: -.65, lados: -.35, var: .6 },
       cabecaExtra: M => {
         const g = new THREE.SphereGeometry(1, 60, 50, 0, TAU).toNonIndexed(), P = g.attributes.position, a = v3(), out = [], tri = [];
         for (let i = 0; i < P.count; i += 3) { const v = [0, 1, 2].map(k => a.clone().fromBufferAttribute(P, i + k).normalize()), m = v[0].clone().add(v[1]).add(v[2]).normalize(); if (m.z < .12 || m.y > .72 || m.y < -.9) continue; if (m.y < -.42 && Math.abs(m.x) < .36 && m.y < -.5 + zig(m.x, .06, 4.2)) continue; for (const q of v) { const z = deforma(q).multiplyScalar(1.12); z.z += .006; out.push(z.x, z.y, z.z); } }
@@ -371,7 +372,7 @@ const MODELO = {
     return humano({
       musc: 0, esc: 1.03, pele: PELE.media, larg: 1.05, camisa: la, calca: T('#2c211b', .85), bota: T('#2a1b14', .7), botaH: .27, cinto: T('#4a2210', .7), gola: l2,
       pinta: { tronco: p => p.z > 0 && Math.abs(p.x * .9 + p.y - .27) < .014 ? ou : null, ante: p => p.y < -.18 ? T('#4a2210', .7) : null },
-      rosto: { iris: '#2f1d12', sobr: '#161213', inc: .1 }, cabelo: { cor: '#141214', curto: .042, n: 190, comp: .058, larg: .014, esp: .9, dir: [0, .5, -.6], queda: 0, testa: .56 },
+      rosto: { iris: '#2f1d12', sobr: '#161213', inc: .1 }, cabelo: { cor: '#141214', curto: .06, pontas: 3.2, n: 190, comp: .058, larg: .014, esp: .9, dir: [0.1, .4, -.4], queda: 0, testa: .56 },
       extra: (M, r) => {
         M.tronco.add(loft([[-.03, .168, .125], [.12, .158, .12], [.28, .188, .132], [.4, .188, .116], [.47, .115, .088]], { nu: 34, nv: 16, aberto: 1, pow: 2.4 }), p => p.z > 0 && Math.abs(p.x * .9 + p.y - .27) < .018 ? ou : p.z > 0 && p.x * .9 + p.y > .27 ? la : p.z > 0 ? T('#b5551a', .85) : la);
         M.tronco.add(loft([[.43, .1, .088], [.52, .078, .074, -.005]], { nu: 26, nv: 3, aberto: 1 }), l2);
@@ -391,7 +392,7 @@ const MODELO = {
     return humano({
       esc: 1, pele: PELE.clara, larg: .98, camisa: az, calca: az, bota: T('#111113', .4), botaH: .06, mangaCurta: 1, gola: pe,
       pinta: { braco: p => p.y < -.1 + zig(Math.atan2(p.x, p.z), .035, .95) ? pe : az, coxa: p => p.y < -.2 + zig(Math.atan2(p.x, p.z), .05, .95) ? pe : az, canela: p => p.y < -.36 ? null : p.y < -.2 ? T('#f2f0ea', .9) : pe },
-      rosto: { iris: '#3a2618', sobr: '#1a1615', inc: .12, boca: 'sorriso' }, cabelo: { cor: '#1b1817', curto: .056, n: 210, comp: .085, larg: .02, esp: .6, dir: [.4, .3, -.5], queda: .5, franja: 7, lado: .3, var: .7 },
+      rosto: { iris: '#3a2618', sobr: '#1a1615', inc: .12, boca: 'sorriso' }, cabelo: { cor: '#1b1817', curto: .06, pontas: 3.2, n: 210, comp: .085, larg: .02, esp: .6, dir: [0.25, .4, -.4], queda: .5, franja: 7, lado: .3, var: .7 },
       extra: (M, r) => { r.novoProp('punho', 'bD', m => { m.add(loft([[-.32, .06, .07], [-.15, .062, .066], [.02, .045, .045]], { nu: 20, nv: 10 }), gos); m.add(esfera(16), gos, { p: [0, -.4, 0], s: [.15, .17, .16] }); for (let i = 0; i < 4; i++) m.add(esfera(8), gos, { p: [0, -.53, .09 - i * .06], s: [.07, .055, .033] }); }, false); }
     });
   },
@@ -598,6 +599,8 @@ function anima(u, dt) {
       if (pa === 'braco') { s('aE', -2.7, 0, .25); s('bE', -.35); s('tronco', -.1); s('cabeca', -.25); }
       if (pa === 'tentaculos') { gira = u.girA || 0; s('quadril', .04); s('tronco', .04); s('aE', 0, 0, 1.45); s('aD', 0, 0, -1.45); s('bE', 0); s('bD', 0); s('cabeca', 0); }
       if (pa === 'laser') { s('aD', .35, 0, -.4); s('aE', .35, 0, .4); s('bD', -.5); s('bE', -.5); s('tronco', .1); }
+      if (pa === 'sentado') { apoia = 0; passo = 0; hy = .56; s('quadril', -.06); s('tronco', -.06, 0); s('cE', -1.42, 0, .16); s('cD', -1.42, 0, -.16); s('pE', 1.42); s('pD', 1.42); s('fE', .06); s('fD', .06); s('aE', -.5, 0, .3); s('aD', -.5, 0, -.3); s('bE', -.95); s('bD', -.95); s('cabeca', .06, Math.sin(f * .22) * .1); }
+      if (pa === 'cajado') { s('aD', -.42, 0, -.24); s('bD', -1.22); s('aE', .04, 0, .2); s('bE', -.35); }
       if (pa === 'cruza') { s('aE', -.65, 0, -.42); s('aD', -.6, 0, .42); s('bE', -1.75, 0, -.3); s('bD', -1.75, 0, .3); }
       if (pa === 'joelho') { s('quadril', .1); s('tronco', .34 + Math.sin(f) * .03); s('cabeca', -.2 + Math.sin(f) * .02); s('cE', -1.5, 0, .1); s('pE', 1.45); s('cD', .12); s('pD', 1.62); s('aE', -.55, 0, .1); s('bE', -.7); s('aD', .1, 0, -.15); s('bD', -.2); hy = .54; apoia = 0; s('fE', -.05); s('fD', .75); }
       if (pg && (pa === 'escudo' || pa === 'carga' || pa === 'danca')) for (const [k, q] of pg) P[k] = q; // andando, as pernas continuam andando
@@ -629,7 +632,10 @@ function anima(u, dt) {
         case 'mergulho': { const k = suave(clamp(t * 2.2)); guarda('E'); s('aE', -1.15, 0, .3); s('bE', -.75); s('aD', lerp(-.6, -2.5, k), 0, -.3); s('bD', -1.75); s('tronco', -.12, -.45 * k); s('cabeca', .15, .35 * k); s('cE', -1.25, 0, .08); s('pE', 1.6); s('cD', .1, 0, -.08); s('pD', 1.15); break; } // no ar, com o punho armado
         case 'troca': s('aE', -2.7, 0, .2); s('bE', -.45); s('tronco', -.12); s('cabeca', -.2); break;
       }
-      if (u.dash && !(at && at.k === 'voadora')) { passo = passo && 1; if (at) P.quadril[0] += .2; else { s('quadril', .42); s('tronco', .15); s('aE', .7, 0, .22); s('aD', .7, 0, -.22); s('bE', -.5); s('bD', -.5); s('cabeca', -.35); } }
+      if (r.moto && !u.caido) { // montado: senta, pés nas pedaleiras e mãos no guidão
+        apoia = 0; passo = 0; hy = .86; px = 0; const inc = clamp(u.sGi * Math.min(1, u.sV / 5) * .09, -.35, .35), g = at ? .5 : 1; s('quadril', .16, 0, inc); s('tronco', .3, 0, inc * .3); s('cE', -1.18, 0, .42); s('cD', -1.18, 0, -.42); s('pE', 1.32); s('pD', 1.32); s('fE', .05); s('fD', .05); if (!at && pa !== 'fala' && pa !== 'duas') { s('aE', -1.22, 0, .22); s('aD', -1.22, 0, -.22); s('bE', -.42); s('bD', -.42); } s('cabeca', -.42 - (u.pitch || 0) * .4); if (u.dash) u.dash.moto = 1; r.moto.rotation.z = damp(r.moto.rotation.z, inc, 9, dt); r.moto.rotation.x = damp(r.moto.rotation.x, u.empina > G.t ? -.55 : 0, 9, dt); for (const q of r.moto.userData.rodas) q.rotation.x += u.sV * dt / .36;
+      }
+      if (u.dash && !u.dash.moto && !(at && at.k === 'voadora')) { passo = passo && 1; if (at) P.quadril[0] += .2; else { s('quadril', .42); s('tronco', .15); s('aE', .7, 0, .22); s('aD', .7, 0, -.22); s('bE', -.5); s('bD', -.5); s('cabeca', -.35); } }
       if (st.stun > 0) { const w = Math.sin(f * .9); s('tronco', .3 + w * .03, w * .06, w * .05); s('cabeca', .34, w * .08, w * .07); s('aE', -.15, 0, .16); s('bE', -.35); s('aD', -1.15, 0, .22); s('bD', -2.05); } // tonto: curvado, com a mão na cabeça
       if (!P.cabeca || !u.caido && !st.stun && !(at && at.k === 'sopro')) { const c = P.cabeca || [0, 0, 0]; P.cabeca = [c[0] - (u.pitch || 0) * .45, c[1], c[2]]; }
     }
@@ -647,6 +653,7 @@ function anima(u, dt) {
     g.rotation.set(p[0], p[1] + (g._g || 0), p[2]);
   }
   if (r.cauda) r.cauda.forEach((c, i) => { const w = Math.sin(f * .7 - i * .55) * (.09 + .05 * L); c.rotation.z = w + (u.rabada ? .22 : 0); c.rotation.x = i ? (i < 3 ? .1 : -.13 - (r.tipo === 'drake' ? 0 : .04)) + Math.cos(f * .5 - i * .4) * .03 : r.caudaInc; });
+  if (r.vivo) r.vivo(f);
   if (r.saia) r.saia.rotation.x = damp(r.saia.rotation.x, .05 + L * .22 * Math.max(0, fr) + Math.sin(f * 2) * .03 * L, 6, dt);
   if (r.prop.cachecol) r.prop.cachecol.rotation.y = Math.sin(f * .8) * .3;
   if (at) { at.t += dt; if (at.t >= at.d) u.an = null; }

@@ -229,7 +229,7 @@ const MODELO = {
     return humano({
       esc: .98, pele: PELE.clara, larg: .94, camisa: ol, manga: ma, luva: pr, luvaH: .1, calca: T('#3b3e26', .85), bota: pr, botaH: .28, cinto: T('#33211a', .6), gola: ol,
       pinta: { tronco: p => p.z > 0 && Math.abs(p.x) < .008 ? T('#2e311b', .8) : null },
-      rosto: { iris: '#3a2a1e', sobr: '#b34f7c', inc: .05, boca: 'lingua', pisca: 1, marcas: (x, y, z) => { if (z < .03) return; const dx = (Math.abs(x) - .37) / .26, dy = (y - .1) / .2, r = Math.hypot(dx, dy); if (Math.abs(x) > .16 && r > .95 && r < 1.35 && Math.sin(Math.atan2(dy, dx) * 14) > .2) return T('#161214', .7); } },
+      rosto: { iris: '#3a2a1e', sobr: '#b34f7c', inc: .05, boca: 'neutra' },
       cabelo: { cor: '#e578a8', curto: .062, n: 230, comp: .105, larg: .021, esp: .75, dir: [0, -.2, -.6], queda: .7, franja: 10, compFr: .07, atras: -.6, lados: -.35, var: .6 },
       extra: (M, r) => { for (const l of ['E', 'D']) r.novoProp('sabre' + l, 'b' + l, m => sabre(m, 0, -.32, 0)); cauda(r, 'quadril', 9, .024, 1.15, T('#1f5fd6', .5), (m, s) => { m.add(cone(4), T('#123f9e', .45), { p: [0, s + .05, 0], s: [.055, .12, .02] }); m.add(mecha(v3(.0, s * .3, .03), v3(0, .25, 1), .6, .017, -.2, null, 8), aco); m.add(toro(.16, 14, 3.3), our, { p: [0, s * .3, .02], s: .045, r: [0, Math.PI / 2, 0] }); }); }
     });

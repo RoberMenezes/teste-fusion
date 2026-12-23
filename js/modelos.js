@@ -144,6 +144,15 @@ const PELE = { clara: '#e8bd9d', media: '#d9a17a', palida: '#eedccf', negra: '#6
 // ===== Heróis =====
 const CORES_EL = { trovao: '#ff2a2a', fogo: '#ff7a1a', solar: '#ffb52e', planta: '#4fce3a', gelo: '#7fdcff', vento: '#8fb8ff', terra: '#b5793a' };
 const MODELO = {
+  reverso() { // Mega Fire Reverso: roupa verde, V branco em zigue-zague na gola e cabelo branco arrepiado
+    const v = T('#1f7a3a', .7), v2 = T('#17592b', .75), b = T('#f1efe9', .6);
+    return humano({
+      esc: .93, pele: PELE.clara, larg: .92, camisa: v, calca: v2, bota: b, luva: b,
+      pinta: { tronco: p => { const y = p.y - .27 - Math.abs(p.x) * 1.25 - zig(p.x, .028, 13); return p.z > 0 && y > 0 && y < .045 ? b : null; } },
+      rosto: { iris: '#f4f4f6', inc: .34, sobr: '#e9e7e2' },
+      cabelo: { cor: '#f3f1ec', curto: .066, n: 170, comp: .125, larg: .022, esp: .6, dir: [.35, .8, -.5], queda: .12, franja: 9, lado: .3, compFr: .095 }
+    });
+  },
   megafire(el = 'fogo') {
     const preto = T('#131316', .55), W = { trovao: ['#a80f14', '#131316'], fogo: ['#1d1a1b', '#d9541c'], solar: ['#ece9e2', '#1b1b1f'], planta: ['#1d5c28', '#121a13'], gelo: ['#d8ecf5', '#2f7fb0'], vento: ['#1b2f63', '#e6ebf2'], terra: ['#5b3a22', '#1c1613'] }[el], A = T(W[0], .75), B = T(W[1], .65), cl = T(CORES_EL[el], .45, .1, .45);
     const pinta = {

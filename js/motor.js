@@ -39,6 +39,7 @@ function dano(alvo, v, de, o = {}) {
   const time = de ? de.time : 'e'; if (time === alvo.time) return 0; const cp = centro(alvo), op = o.o || (de && centro(de));
   if (alvo.time === 'h' && op && !o.fura) { const w = barreira(op, cp, 'e'); if (w) { bateBarr(w, v, cp); return 0; } }
   if (de) { v *= val(de, 'dmg'); if (de.time === 'h' && de !== G.ctrl && de.tipo === 'heroi' && !o.bruto) v *= .62; if (de.time === 'e') v *= G.dif || 1; }
+  if (alvo.st.vib > 0) v *= 1.6; // marca de vibranium da Shurick
   if (alvo.st.vuln > 0) v *= 1 + (alvo.st.vulnK || .05); v *= val(alvo, 'def');
   if (alvo.reflete > 0 && de && de.time === 'h') { FX.anel(cp, '#b06cff', 1.6, .3, cp.y); if (de.tipo === 'heroi' && G.t > (de.refT || 0)) { de.refT = G.t + .5; FX.raio(cp, centro(de), '#b06cff', .05, .2, .3); alvo.reflete2 = 1; dano(de, Math.min(26, v * .35 + 5), alvo, { fura: true }); } return 0; }
   if (alvo.escudoV > 0) { const a = Math.min(alvo.escudoV, v); alvo.escudoV -= a; v -= a; FX.faiscas(cp, '#b06cff', 3, 3, .3, .1); if (alvo.escudoV <= 0) { FX.explosao(cp, '#9a45ee', 1.6); Som.toca('escudo'); } if (v <= 0) return 0; }
@@ -135,5 +136,5 @@ function tempos(u, dt) {
 function visual(u, dt) {
   const r = u.rig; if (!r) return; r.g.position.copy(u.pos); u.yawV = u.yawV === undefined ? u.yaw : u.yawV + angDif(u.yawV, u.yaw) * (1 - Math.exp(-16 * dt)); r.g.rotation.y = u.yawV; u.combate = G.ativo && !u.caido; anima(u, dt);
   u.pisca = Math.max(0, (u.pisca || 0) - dt * 7); const f = r.mat.userData.flash.value; const s = u.st;
-  if (u.pisca > 0) f.set(1, .55, .5, u.pisca * .45); else if (u.reflete > 0) f.set(.6, .2, 1, .5 + .3 * Math.sin(G.t * 14)); else if (s.root > 0) f.set(1, .45, .1, .25); else if (s.vuln > 0) f.set(.3, .7, 1, .14); else if (u.brilho) f.set(...u.brilho); else if (u.mods && u.mods.some(m => m.n === 'soro')) f.set(.35, 1, .2, .16 + .07 * Math.sin(G.t * 10)); else f.w = 0;
+  if (u.pisca > 0) f.set(1, .55, .5, u.pisca * .45); else if (u.reflete > 0) f.set(.6, .2, 1, .5 + .3 * Math.sin(G.t * 14)); else if (s.root > 0) f.set(1, .45, .1, .25); else if (s.vib > 0) f.set(.6, .25, 1, .26 + .1 * Math.sin(G.t * 9)); else if (s.vuln > 0) f.set(.3, .7, 1, .14); else if (u.brilho) f.set(...u.brilho); else if (u.mods && u.mods.some(m => m.n === 'soro')) f.set(.35, 1, .2, .16 + .07 * Math.sin(G.t * 10)); else f.w = 0;
 }

@@ -186,7 +186,7 @@ function hud(dt) {
       else if (h.pode && !h.pode(u)) { ok = false; tx = u.id === 'shurick' ? 'Encha a barra' : u.gui ? 'Sem guitarra' : 'Aguarde'; }
     } else {
       const us = h.usos ? (u.usosE === undefined ? h.usos : u.usosE) : 0; if (h.usos) nm += ` ×${us}`;
-      if (u.hold && u.hold.k === k) tx = 'Usando';
+      if (u.hold && u.hold.k === k) { tx = 'Usando'; if (h.cheio) { const q = clamp(u.hold.t / h.cheio); tx = q < 1 ? `Força ${Math.round(q * 100)}%` : 'Força máxima!'; f = 1 - q; } }
       else if (k === 'q' && u.id === 'lang') { const v = Math.round(u.esc600 === undefined ? 600 : u.esc600); tx = u.escQ > G.t ? `${Math.ceil(u.escQ - G.t)} s` : `${v} de 600`; ok = !(u.escQ > G.t); f = 1 - v / 600; }
       else if (k === 'e' && u.gui && !(u.cd.e > 0)) { tx = 'Sem guitarra'; ok = false; }
       else if (k === 'c' && u.id === 'lang') { const v = Math.round(u.guarda || 0); tx = `${v} de 200`; ok = v >= 1; f = 1 - v / 200; }

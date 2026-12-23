@@ -44,6 +44,16 @@ const FX = {
     if (linha) { m.position.set((p.x + linha.x) / 2, .06, (p.z + linha.z) / 2); m.rotation.y = Math.atan2(linha.x - p.x, linha.z - p.z) + Math.PI; m.scale.set(r * 2, 1, distXZ(p, linha)); } else { m.position.set(p.x, .06, p.z); m.scale.set(r * 2, 1, r * 2); }
     return this.item(m, d, t => { m.material.uniforms.t.value = t; }, () => m.material.dispose());
   },
+  redemoinho(u, cor, r, h, d) { // funil de vento que gira em volta de alguém
+    const g = new THREE.Group(), U = { t: { value: 0 }, a: { value: 0 }, c: { value: C(cor) } };
+    for (const [k, v, n] of [[1, 1, 3], [.7, 1.5, 2]]) {
+      const m = new THREE.Mesh(geo('rdm', () => new THREE.CylinderGeometry(1, .5, 1, 48, 12, true).translate(0, .5, 0)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: U.t, a: U.a, c: U.c, v: { value: v }, n: { value: n } },
+        vertexShader: 'varying vec2 u;varying float z;uniform float t;void main(){u=uv;vec3 p=position;p.x+=.06*sin(p.y*6.+t*9.);p.z+=.06*cos(p.y*5.+t*8.);vec4 q=modelViewMatrix*vec4(p,1.);z=-q.z;gl_Position=projectionMatrix*q;}',
+        fragmentShader: 'varying vec2 u;varying float z;uniform float t,a,v,n;uniform vec3 c;float fita(float x,float w){float d=abs(fract(x)-.5);return smoothstep(w,w*.25,d);}void main(){float g=sign(v),x=u.x*n+u.y*3.4*g-t*v*1.5;float b=fita(x,.13)*(.55+.45*sin(u.x*6.283+t*5.));float f=fita(x*2.+.35,.09)*.45;float e=smoothstep(0.,.06,u.y)*smoothstep(1.,.75,u.y);float l=clamp(b+f,0.,1.);gl_FragColor=vec4(mix(c,vec3(.75,.92,1.),b*b*.55)*1.5,(.05+l*.8)*e*a*smoothstep(1.2,3.6,z));}' }));
+      m.scale.set(r * k, h * (k < 1 ? .85 : 1), r * k); m.frustumCulled = false; g.add(m);
+    }
+    return this.item(g, d, t => { g.position.set(u.pos.x, u.pos.y + .03, u.pos.z); U.t.value = t * d; U.a.value = Math.min(1, t * d * 6, (1 - t) * d * 3); }, () => g.children.forEach(m => m.material.dispose()));
+  },
   passo(dt) {
     for (const s of [this.brilho, this.fumo]) {
       for (let i = 0; i < s.n; i++) { const d = s.d[i]; if (d.t <= 0) continue; d.t -= dt; if (d.t <= 0) { s.P[i * 3 + 1] = -999; s.K[i * 4 + 3] = 0; continue; } const k = Math.exp(-d.ar * dt); d.vx *= k; d.vz *= k; d.vy = d.vy * k - d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.g && d.y < .04) { d.y = .04; d.vy *= -.35; } const q = d.t / d.v; s.P[i * 3] = d.x; s.P[i * 3 + 1] = d.y; s.P[i * 3 + 2] = d.z; s.K[i * 4 + 3] = d.a * (d.cr ? Math.min(1, q * 1.6) * Math.min(1, (1 - q) * 6) : q); s.S[i] = d.tm * (1 + d.cr * (1 - q)); }

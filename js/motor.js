@@ -32,7 +32,7 @@ function bateBarr(w, v, p) { if (w.dano) w.dano(v); FX.faiscas(p, w.cor, 5, 3, .
 function noObst(x, y, z, r = 0) { for (const o of G.cena.obst) { if (y > o.h) continue; const dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz > (o.R + r) * (o.R + r)) continue; if (o.r) return o; const lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c; if (Math.abs(lx) < o.hx + r && Math.abs(lz) < o.hz + r) return o; } }
 function linhaLivre(a, b) { const d = b.clone().sub(a), n = Math.ceil(d.length() / .6); for (let i = 1; i < n; i++) { const t = i / n; if (noObst(a.x + d.x * t, a.y + d.y * t, a.z + d.z * t)) return false; } return true; }
 // A ultimate carrega com dano e cura; cd.x guarda quantos pontos ainda faltam
-const CARGA = { DPS: 5000, Vanguarda: 5500, Suporte: 6000 };
+const CARGA = { DPS: 5000, Vanguarda: 5000, Suporte: 5000 };
 function cargaUlt(de, q) { const h = de && (de.tipo === 'heroi' ? de : de.dono); if (!h || h.tipo !== 'heroi' || h.el || h.tempF) return; h.cd.x = Math.max(0, h.cd.x - q * val(h, 'ult')); }
 function dano(alvo, v, de, o = {}) {
   if (!alvo || alvo.morto || alvo.caido || alvo.fora || alvo.some || alvo.st.inv > 0 || !G.ativo) return 0;

@@ -36,9 +36,19 @@ float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float nA=ns(vOp*22.), nB=ns(vOp*vec3(190.,120.,190.));
-diffuseColor.rgb*=.84+.2*nA+.1*nB*vMt.x;`)
+diffuseColor.rgb=max(diffuseColor.rgb,vec3(0.));diffuseColor.rgb*=.84+.2*nA+.1*nB*vMt.x;
+float pele=clamp(-vMt.y*50.,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,pow(diffuseColor.rgb,vec3(1.04,1.16,1.2))*.93,pele);`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+{vec3 Nn=geometry.normal;float fr=pow(1.-clamp(dot(Nn,geometry.viewDir),0.,1.),3.);
+#if NUM_DIR_LIGHTS>0
+float nl=dot(Nn,directionalLights[0].direction);reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*vec3(.95,.22,.1)*smoothstep(-.4,.12,nl)*(1.-smoothstep(.1,.55,nl))*.2*pele;
+#endif
+#if NUM_HEMI_LIGHTS>0
+reflectedLight.indirectDiffuse+=(diffuseColor.rgb*.75+.02)*hemisphereLights[0].skyColor*fr*(.55+.45*Nn.y)*1.1;
+#endif
+}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMt.x+(nA-.5)*.18,.05,1.);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vMt.y;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(vMt.y,0.,1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 normal=normalize(normal+(vec3(nB,ns(vOp*170.+9.),nA)-.5)*.2*vMt.x);
 {float pn=smoothstep(.56,.72,vMt.x);vec3 q=vOp*vec3(17.,26.,17.)+vec3(vOp.y*9.,vOp.x*14.,0.);normal=normalize(normal+(vec3(ns(q),ns(q+7.3),ns(q+3.1))-.5)*.62*pn);}`)
@@ -126,31 +136,6 @@ const Som = {
   tom(f0, f1, d, v = .2, tipo = 'sine', at = 0) { if (!this.ctx) return; const t = this.ctx.currentTime + at, o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = tipo; o.frequency.setValueAtTime(Math.max(20, f0), t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + d + .02); },
   chiado(f0, f1, d, v = .2, q = 1, tipo = 'lowpass', at = 0) { if (!this.ctx) return; const t = this.ctx.currentTime + at, s = this.ctx.createBufferSource(), g = this.ctx.createGain(), f = this.ctx.createBiquadFilter(); s.buffer = this.ruido; s.loop = true; f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random()); s.stop(t + d + .02); },
   ult: {},
-  toca(n, v = 1) {
-    if (!this.ctx || this.mudo) return; const a = this.ctx.currentTime; if (this.ult[n] && a - this.ult[n] < .05) return; this.ult[n] = a;
-    const S = this;
-    ({
-      tiro() { S.chiado(3200, 300, .12, .22 * v); S.tom(320, 80, .09, .14 * v, 'square'); },
-      sniper() { S.chiado(5000, 120, .7, .5 * v); S.tom(200, 40, .4, .4 * v, 'triangle'); },
-      raio() { S.chiado(6000, 500, .25, .22 * v, 2, 'bandpass'); S.tom(900, 120, .18, .1 * v, 'sawtooth'); },
-      trovao() { S.chiado(2400, 60, 1.1, .5 * v); S.tom(120, 35, .8, .4 * v); },
-      fogo() { S.chiado(900, 300, .22, .12 * v); },
-      gelo() { S.tom(2200, 900, .12, .07 * v, 'triangle'); S.chiado(7000, 3000, .1, .08 * v, 1, 'highpass'); },
-      soco() { S.tom(170, 50, .13, .34 * v); S.chiado(1400, 200, .09, .18 * v); },
-      corte() { S.chiado(1500, 6000, .13, .13 * v, 3, 'bandpass'); },
-      expl() { S.chiado(1600, 50, .8, .5 * v); S.tom(110, 28, .7, .5 * v); },
-      magia() { S.tom(300, 900, .25, .1 * v, 'triangle'); S.tom(450, 1350, .25, .06 * v, 'sine', .04); },
-      cura() { [660, 880, 1100].forEach((f, i) => S.tom(f, f * 1.01, .25, .06 * v, 'sine', i * .05)); },
-      tele() { S.chiado(400, 4000, .2, .18 * v, 2, 'bandpass'); S.tom(140, 500, .18, .15 * v); },
-      escudo() { S.tom(500, 260, .3, .14 * v, 'triangle'); },
-      guitarra() { [110, 165, 220].forEach(f => S.tom(f, f * .985, .9, .1 * v, 'sawtooth')); },
-      ultimate() { S.tom(80, 420, .5, .3 * v, 'sawtooth'); S.tom(220, 880, .6, .14 * v, 'triangle', .1); S.chiado(300, 3000, .6, .2 * v, 1, 'bandpass'); },
-      dano() { S.tom(140, 60, .12, .25 * v, 'square'); },
-      clique() { S.tom(700, 900, .06, .08 * v, 'triangle'); },
-      ok() { S.tom(520, 530, .1, .1 * v, 'triangle'); S.tom(780, 790, .2, .1 * v, 'triangle', .09); },
-      aviso() { S.tom(420, 380, .16, .12 * v, 'square'); }
-    }[n] || (() => { }))();
-  },
   mus: null,
   musica(tipo) { // laço simples de graves e percussão
     clearInterval(this.mus); this.mus = null; if (!tipo) return; let p = 0; const N = { menu: [55, 55, 65.4, 49], luta: [55, 55, 65.4, 73.4], final: [49, 58.3, 46.2, 55], festa: [65.4, 98, 110, 87.3] }[tipo] || [55], bpm = tipo === 'menu' ? 84 : tipo === 'final' ? 138 : tipo === 'festa' ? 120 : 126;

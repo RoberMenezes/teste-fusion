@@ -16,7 +16,12 @@ const avisaImune = () => { if (!semTempo()) return; numero(centro(G.vil), 'IMUNE
 const treme = k => { G.tremor = Math.max(G.tremor, k); };
 function mao(u, l = 'D') { const J = u.rig.J, b = J['b' + l] || J.mand; if (!b) return centro(u); b.updateWorldMatrix(true, false); return v3(0, J.mand === b ? 0 : -.38, J.mand === b ? .5 : 0).applyMatrix4(b.matrixWorld); }
 function dirMira(u, de) { const d = (u.mira || centro(u).add(frente(u, 8))).clone().sub(de || centro(u)); return d.lengthSq() < .3 ? frente(u) : d.normalize(); }
-function anda(u, k, d = .32) { u.an = { k, t: 0, d }; }
+function anda(u, k, d = .32) { // golpes seguidos viram uma sequência, em vez de repetir o mesmo gesto
+  if (d < .7) { const seg = G.t - (u.tGo || -9) < 1.1; if (k === 'socoD' || k === 'socoE') { u.nGo = seg ? (u.nGo || 0) + 1 : 0; const m = u.nGo % 6; if (m === 2) k = k === 'socoD' ? 'gancho' : 'upperE'; if (m === 5) k = k === 'socoE' ? 'upperE' : 'upper'; } else if (k === 'corteD') { u.nGo = seg ? (u.nGo || 0) + 1 : 0; if (u.nGo % 2) k = 'corteS'; } else if (k === 'magia') u.mgL = !u.mgL; u.tGo = G.t; }
+  u.an = { k, t: 0, d };
+}
+function coice(u, k) { if (u && u.rig && u.rig.tipo === 'h') u.rcV = Math.max(u.rcV || 0, 55 * k); }
+function tranco(u, dx, dz, k) { const c = Math.cos(u.yaw || 0), s = Math.sin(u.yaw || 0), v = 24 * k; u.tzV = clamp((u.tzV || 0) + (dx * s + dz * c) * v, -26, 26); u.txV = clamp((u.txV || 0) + (dx * c - dz * s) * v, -26, 26); } // o corpo cede para o lado do golpe
 // dificuldade escolhida no menu: vida e dano dos inimigos
 const NIVEIS = [['Fácil', .75, .6, 'Os inimigos batem mais fraco e caem mais rápido.'], ['Normal', 1, 1, 'O desafio original.'], ['Difícil', 1.25, 1.4, 'Os inimigos têm mais vida e batem mais forte.'], ['Impossível', 1.5, 1.9, 'Cada golpe conta. Para quem já zerou o jogo.']];
 let nivel = 1; try { const n = parseInt(localStorage.getItem('testefusion_dificuldade'), 10); if (NIVEIS[n]) nivel = n; } catch (e) { }
@@ -54,7 +59,7 @@ function dano(alvo, v, de, o = {}) {
   if (alvo.reflete > 0 && de && de.time === 'h') { FX.anel(cp, '#b06cff', 1.6, .3, cp.y); if (de.tipo === 'heroi' && G.t > (de.refT || 0)) { de.refT = G.t + .5; FX.raio(cp, centro(de), '#b06cff', .05, .2, .3); alvo.reflete2 = 1; dano(de, Math.min(26, v * .35 + 5), alvo, { fura: true }); } return 0; }
   if (alvo.escudoV > 0) { const a = Math.min(alvo.escudoV, v); alvo.escudoV -= a; v -= a; FX.faiscas(cp, '#b06cff', 3, 3, .3, .1); if (alvo.escudoV <= 0) { FX.explosao(cp, '#9a45ee', 1.6); Som.toca('escudo'); } if (v <= 0) return 0; }
   if (alvo.tropa && de) v *= noMeio(de); // na multidão, o golpe em área perde força depois dos primeiros atingidos
-  v = Math.max(1, v); if (alvo.piso) { v = Math.min(v, alvo.vida - alvo.piso); if (v <= 0) { if (de === G.ctrl && !(alvo.tPiso > G.t)) { alvo.tPiso = G.t + 1.2; numero(cp, 'Protegido', '#ffd77a', 1); } return 0; } } if (time === 'h') { const q = Math.min(v, alvo.vida); cargaUlt(de, alvo.tropa ? q * .3 : q); if (de && de.tipo === 'heroi' && H[de.id].guarda && !o.semGuarda) de.guarda = Math.min(H[de.id].guarda, (de.guarda || 0) + q); } alvo.vida -= v; alvo.semDano = 0; alvo.pisca = 1; if (alvo.aoDano) alvo.aoDano(v, de);
+  v = Math.max(1, v); if (alvo.piso) { v = Math.min(v, alvo.vida - alvo.piso); if (v <= 0) { if (de === G.ctrl && !(alvo.tPiso > G.t)) { alvo.tPiso = G.t + 1.2; numero(cp, 'Protegido', '#ffd77a', 1); } return 0; } } if (time === 'h') { const q = Math.min(v, alvo.vida); cargaUlt(de, alvo.tropa ? q * .3 : q); if (de && de.tipo === 'heroi' && H[de.id].guarda && !o.semGuarda) de.guarda = Math.min(H[de.id].guarda, (de.guarda || 0) + q); } alvo.vida -= v; alvo.semDano = 0; alvo.pisca = 1; if (op && alvo.rig && !alvo.rig.leve) { const dx = cp.x - op.x, dz = cp.z - op.z, dl = Math.hypot(dx, dz) || 1; tranco(alvo, dx / dl, dz / dl, clamp(v / (alvo.tipo === 'vilao' ? 70 : 34), .12, 1)); } if (alvo.aoDano) alvo.aoDano(v, de);
   if (time === 'h') { G.est.dano += v; if (de && de.id) { G.est[de.id] = (G.est[de.id] || 0) + v; } } else if (alvo === G.ctrl) { G.levou = Math.min(1, (G.levou || 0) + v / 110); treme(Math.min(.35, v / 160)); Som.toca('dano', .6); if (op) G.dirDano = { p: op.clone(), t: 1 }; }
   if (o.emp && alvo.tipo !== 'vilao' && !(alvo.st.root > 0)) { const d = alvo.pos.clone().sub(o.eo || op || alvo.pos).setY(0); if (d.lengthSq() > .001) alvo.imp.addScaledVector(d.normalize(), o.emp * (alvo.time === 'h' ? .8 : 1)); }
   if (time === 'h' && de === G.ctrl || (time === 'h' && Math.random() < .35)) numero(cp, v, o.crit ? '#ffe14a' : de === G.ctrl ? '#ffffff' : '#b9c2cf', o.crit); if (de === G.ctrl && de) G.acerto = .14;
@@ -72,7 +77,8 @@ function area(p, r, v, de, o = {}) { const L = []; for (const e of inimigos(de))
 function golpe(u, o) { // corpo a corpo em leque
   const L = [], f = frente(u); let n = 0; const es = inimigos(u).map(e => ({ e, d: distXZ(u.pos, e.pos) - e.r })).filter(x => x.d < o.r && Math.abs(u.pos.y - x.e.pos.y) < 2.6).sort((a, b) => a.d - b.d);
   for (const { e, d } of es) { const v = e.pos.clone().sub(u.pos).setY(0).normalize(); if (d > .5 && v.dot(f) < (o.ang === undefined ? .35 : o.ang)) continue; if (o.max && n >= o.max) break; n++; let k = o.dmg; const costas = frente(e).dot(v) > .4; if (o.costas && costas) k *= o.costas; dano(e, k, u, { emp: o.emp, crit: o.costas && costas }); if (o.fn) o.fn(e, k); FX.faiscas(centro(e).lerp(centro(u), .2), o.cor || '#ffffff', o.fa || 7, 5, .28, .13); L.push(e); }
-  if (n) Som.toca(o.som || 'soco'); else Som.toca('corte', .4); return L;
+  if (n && u === G.ctrl) { const k = clamp(o.dmg / 60, .5, 1.4); u.hs = .05 * k; for (const e of L) e.hs = .07 * k; treme(.07 * k); } // no impacto tudo segura por um instante
+  if (n) Som.toca(o.som || (o.dmg >= 48 ? 'pesado' : 'soco')); else Som.toca('corte', .4); return L;
 }
 // projéteis
 const MATP = {}; const matP = (c, k = 2.4) => MATP[c + k] || (MATP[c + k] = new THREE.MeshBasicMaterial({ color: C(c).clone().multiplyScalar(k) })), matS = c => MATP['s' + c] || (MATP['s' + c] = new THREE.MeshStandardMaterial({ color: C(c), roughness: .5, metalness: .3 }));
@@ -82,7 +88,7 @@ const FORMA = {
   missil: () => geo('pm', () => { const m = new Molde(); m.add(cil(8), T('#fff'), { r: [Math.PI / 2, 0, 0], s: [.6, 3, .6] }); m.add(cone(8), T('#fff'), { p: [0, 0, 2.1], r: [Math.PI / 2, 0, 0], s: [.6, 1.2, .6] }); return m.geo(); }), lanca: () => geo('plc', () => { const m = new Molde(); m.add(cil(6), T('#fff'), { r: [Math.PI / 2, 0, 0], s: [.18, 7, .18] }); m.add(loft([[0, .3, .1], [.8, .7, .15], [2.4, .02, .02]], { nu: 6, nv: 6 }).rotateX(Math.PI / 2).applyMatrix4(new THREE.Matrix4().makeScale(1, 1, 1)), T('#fff'), { p: [0, 0, 3.4] }); return m.geo(); })
 };
 function tiro(u, o) {
-  const p = (o.de || mao(u, o.mao)).clone(), d = (o.dir || dirMira(u, p)).clone().normalize(); if (o.esp) d.add(v3(rnd(-o.esp, o.esp), rnd(-o.esp, o.esp) * .6, rnd(-o.esp, o.esp))).normalize();
+  const p = (o.de || mao(u, o.mao)).clone(), d = (o.dir || dirMira(u, p)).clone().normalize(), kc = clamp((o.dmg || o.explD || 20) / 38, .4, 1.5); if (!o.semCoice) { coice(u, kc); if (!o.de || p.distanceTo(u.pos) < 3) FX.disparo(p, d, o.cor, kc, u); } if (o.esp) d.add(v3(rnd(-o.esp, o.esp), rnd(-o.esp, o.esp) * .6, rnd(-o.esp, o.esp))).normalize();
   const m = new THREE.Mesh(FORMA[o.forma || 'bola'](), o.solido ? matS(o.cor) : matP(o.cor, o.k)); m.scale.setScalar(o.tam || .13); m.position.copy(p); m.lookAt(p.clone().add(d)); G.cenaR.add(m);
   const b = Object.assign({ m, pos: p, vel: d.multiplyScalar(o.v || 30), r: .18, vida: 2.2, time: u.time, dono: u, hit: new Set(), rastro: .02, rt: 0 }, o); b.de = u; b.cor = o.cor; G.proj.push(b); return b;
 }
@@ -107,7 +113,7 @@ function passoProj(dt, dtE, dtV = dtE) {
   G.proj = G.proj.filter(b => { if (b.fim) G.cenaR.remove(b.m); return !b.fim; });
 }
 function raioReto(u, o) { // acerto instantâneo
-  const a = o.de || mao(u, o.mao), d = dirMira(u, a); let L = o.alc || 40; for (let s = .5; s < L; s += .4) { const x = a.x + d.x * s, y = a.y + d.y * s, z = a.z + d.z * s; if (y < 0 && !semPiso(x, z) || noObst(x, y, z)) { L = s; break; } }
+  const a = o.de || mao(u, o.mao), d = dirMira(u, a); { const kc = clamp((o.dmg || 20) / 38, .4, 1.8); coice(u, kc); FX.disparo(a, d, o.cor || '#ffffff', kc, u); } let L = o.alc || 40; for (let s = .5; s < L; s += .4) { const x = a.x + d.x * s, y = a.y + d.y * s, z = a.z + d.z * s; if (y < 0 && !semPiso(x, z) || noObst(x, y, z)) { L = s; break; } }
   const es = []; for (const e of inimigos(u)) { const c = centro(e), t = c.clone().sub(a).dot(d); if (t < 0 || t > L + 1) continue; const q = a.clone().addScaledVector(d, t), y = clamp(q.y, e.pos.y + .1, e.pos.y + e.alt), D = Math.hypot(q.x - e.pos.x, q.z - e.pos.z, q.y - y); if (D < e.r + (o.larg || .15)) es.push({ e, t, cab: q.y > e.pos.y + e.alt * .82 }); } es.sort((x, y) => x.t - y.t);
   for (const h of o.fura ? es : es.slice(0, 1)) { dano(h.e, o.dmg * (h.cab && o.cabeca ? o.cabeca : 1), u, { crit: h.cab && o.cabeca, emp: o.emp }); if (o.fn) o.fn(h.e); } if (!o.fura && es[0]) L = Math.min(L, es[0].t);
   const b = a.clone().addScaledVector(d, L); if (o.vis !== 0) (o.vis || ((x, y) => FX.feixe(x, y, o.cor, o.w || .04, .12)))(a, b); FX.faiscas(b, o.cor || '#fff', 5, 3, .25, .1); return { a, b, es };
@@ -148,7 +154,7 @@ function tempos(u, dt) {
   if (u.tipo === 'heroi' && !u.caido && u.semDano > 5) u.vida = Math.min(u.max, u.vida + 13 * dt);
 }
 function visual(u, dt) {
-  const r = u.rig; if (!r) return; r.g.position.copy(u.pos); u.yawV = u.yawV === undefined ? u.yaw : u.yawV + angDif(u.yawV, u.yaw) * (1 - Math.exp(-16 * dt)); r.g.rotation.y = u.yawV; if (r.leve) { u.pisca = Math.max(0, (u.pisca || 0) - dt * 7); return; } u.combate = G.ativo && !u.caido; anima(u, dt);
+  const r = u.rig; if (!r) return; r.g.position.copy(u.pos); u.yawV = u.yawV === undefined ? u.yaw : u.yawV + angDif(u.yawV, u.yaw) * (1 - Math.exp(-16 * dt)); r.g.rotation.y = u.yawV; if (r.leve) { u.pisca = Math.max(0, (u.pisca || 0) - dt * 7); return; } u.combate = G.ativo && !u.caido; if (u.hs > 0) { u.hs -= dt; anima(u, dt * .06); } else anima(u, dt); if (u.tipo === 'heroi' || u.tipo === 'vilao') passosSom(u);
   u.pisca = Math.max(0, (u.pisca || 0) - dt * 7); const f = r.mat.userData.flash.value; const s = u.st;
   if (u.pisca > 0) f.set(1, .55, .5, u.pisca * .45); else if (u.reflete > 0) f.set(.6, .2, 1, .5 + .3 * Math.sin(G.t * 14)); else if (s.root > 0) f.set(1, .45, .1, .25); else if (s.vib > 0) f.set(.6, .25, 1, .26 + .1 * Math.sin(G.t * 9)); else if (s.vuln > 0) f.set(.3, .7, 1, .14); else if (u.brilho) f.set(...u.brilho); else if (u.mods && u.mods.some(m => m.n === 'soro')) f.set(.35, 1, .2, .16 + .07 * Math.sin(G.t * 10)); else f.w = 0;
 }

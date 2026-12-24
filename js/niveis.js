@@ -1,10 +1,10 @@
 // ----- níveis de herói e árvore de habilidades -----
 // Cada 20.000 de dano ou cura que o herói faz vale um nível. Cada nível novo vale um ponto para gastar na árvore.
-const XP_NV = 20000;
+const XP_NV = 20000, NV_MAX = 75;
 let nvMem = {}; try { nvMem = JSON.parse(localStorage.getItem('testefusion_niveis')) || {}; } catch (e) { }
 const gravaNv = () => { try { localStorage.setItem('testefusion_niveis', JSON.stringify(nvMem)); } catch (e) { } };
 const nvDo = id => { let d = nvMem[id]; if (!d || typeof d !== 'object') d = nvMem[id] = { xp: 0, a: {} }; if (!(d.xp >= 0)) d.xp = 0; if (!d.a || typeof d.a !== 'object') d.a = {}; return d; };
-const nvDe = id => 1 + Math.floor(nvDo(id).xp / XP_NV);
+const nvDe = id => Math.min(NV_MAX, 1 + Math.floor(nvDo(id).xp / XP_NV));
 const comArvore = () => [...ORDEM, 'clock', 'reverso', 'lightblade'];
 const heroisArv = () => [...ORDEM, ...(clkLivre() ? ['clock'] : []), ...(revLivre() ? ['reverso'] : []), ...(lbLivre() ? ['lightblade'] : [])];
 
@@ -129,7 +129,7 @@ function somaXp() { // soma o dano e a cura desde a última conta
 }
 function passoXp(dt) { if ((xpRel -= dt) > 0) return; xpRel = 1; somaXp(); }
 function subiuNv(id, n) {
-  const u = G.her.find(h => h.id === id && !h.caido); if (J.modo !== 'luta') return; G.aviso = { t: 4, x: `${H[id].nome} subiu para o nível ${n}! Ganhou 1 ponto de habilidade.` }; Som.toca('ok'); Som.toca('ultimate', .5);
+  const u = G.her.find(h => h.id === id && !h.caido); if (J.modo !== 'luta') return; G.aviso = { t: 4, x: `${H[id].nome} subiu para o nível ${n}! Ganhou 1 ponto de habilidade.${n >= NV_MAX ? ' É o nível máximo!' : ''}` }; Som.toca('ok'); Som.toca('ultimate', .5);
   if (u && u.rig) { const c = centro(u); FX.anel(u.pos, '#ffd77a', 3, .7); FX.luz(c, '#ffd77a', 4, .6); FX.faiscas(c, '#ffe6a0', 30, 6, .8, .2); numero(c, `Nível ${n}!`, '#ffd77a', 1); }
 }
 const totalPts = () => heroisArv().reduce((s, id) => s + pontosArv(id), 0);
@@ -144,10 +144,10 @@ function abreArv() {
 function fechaArv() { $('#arv').hidden = true; atualArv(); if (J.modo === 'selecao') ficha(); if (arvVolta && arvVolta.focus) arvVolta.focus(); }
 function desenhaArv() {
   $('#arvL').innerHTML = heroisArv().map(id => { const p = pontosArv(id); return `<button data-a="${id}" class="${id === arvId ? 'foco' : ''}" aria-pressed="${id === arvId}" aria-label="${H[id].nome}, nível ${nvDe(id)}${p ? `, ${p} ${p > 1 ? 'pontos' : 'ponto'} para gastar` : ''}"><img src="${J['url_' + id]}" alt=""><span>${H[id].nome}<small>Nível ${nvDe(id)}</small></span>${p ? `<i>${p}</i>` : ''}</button>`; }).join('');
-  const id = arvId, L = arvore(id), pts = pontosArv(id), xp = nvDo(id).xp % XP_NV; if (!L.some(n => n.id === arvNo)) arvNo = L[0].id; const s = L.find(n => n.id === arvNo), r = rankArv(id, s), ab = abertoArv(id, s), pai = s.pai.map(p => L.find(q => q.id === p).n).join(' ou ');
+  const id = arvId, L = arvore(id), pts = pontosArv(id), cheio = nvDe(id) >= NV_MAX, xp = cheio ? XP_NV : nvDo(id).xp % XP_NV; if (!L.some(n => n.id === arvNo)) arvNo = L[0].id; const s = L.find(n => n.id === arvNo), r = rankArv(id, s), ab = abertoArv(id, s), pai = s.pai.map(p => L.find(q => q.id === p).n).join(' ou ');
   const liga = L.flatMap(n => n.pai.length ? n.pai.map(p => [L.find(q => q.id === p), n]) : n.solto ? [] : [[{ x: 50, y: 5 }, n]]).map(([a, b]) => { const on = abertoArv(id, b), m = b.pai.length ? (a.y + b.y) / 2 : 11; return `<path class="${on ? 'on' : ''}" d="M${a.x} ${a.y}V${m}H${b.x}V${b.y}"/>`; });
   liga.sort((a, b) => a.includes('"on"') - b.includes('"on"'));
-  $('#arvP').innerHTML = `<div class="aT"><div><h3 style="color:${H[id].cor}">${H[id].nome}</h3><p>Nível ${nvDe(id)}</p></div><div class="aX"><div class="pclk"><i style="width:${xp / XP_NV * 100}%"></i></div><p>${nBR(xp)} de ${nBR(XP_NV)} para o nível ${nvDe(id) + 1}</p></div><p class="aP${pts ? ' tem' : ''}"><b>${pts}</b>${pts === 1 ? 'ponto disponível' : 'pontos disponíveis'}</p></div>
+  $('#arvP').innerHTML = `<div class="aT"><div><h3 style="color:${H[id].cor}">${H[id].nome}</h3><p>Nível ${nvDe(id)}</p></div><div class="aX"><div class="pclk"><i style="width:${xp / XP_NV * 100}%"></i></div><p>${cheio ? 'Nível máximo!' : `${nBR(xp)} de ${nBR(XP_NV)} para o nível ${nvDe(id) + 1}`}</p></div><p class="aP${pts ? ' tem' : ''}"><b>${pts}</b>${pts === 1 ? 'ponto disponível' : 'pontos disponíveis'}</p></div>
 <div class="aR"><div class="aQ"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${liga.join('')}</svg>${L.filter(n => n.topo).map(n => `<em style="left:${n.x}%;color:${n.cor}">${n.topo}</em>`).join('')}${L.map(n => { const q = rankArv(id, n), a = abertoArv(id, n); return `<button data-n="${n.id}" class="${q ? 'tem' : ''}${q >= n.max ? ' cheio' : ''}${a ? '' : ' tr'}${n === s ? ' foco' : ''}" style="left:${n.x}%;top:${n.y}%" aria-pressed="${n === s}" aria-label="${n.n}, ${q} de ${n.max}${a ? '' : ', bloqueado'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[n.ic]}</svg>${n.tecla ? `<kbd>${n.tecla}</kbd>` : ''}<b>${q}/${n.max}</b><span>${n.n}</span></button>`; }).join('')}</div></div>
 <div class="aD" aria-live="polite"><div><h4>${s.n}</h4><p>${s.d ? `${s.d} ` : ''}${s.tx(r || 1)}.${r && r < s.max ? ` <b>Próximo ponto:</b> ${s.tx(r + 1)}.` : ''}</p>${ab ? '' : `<p class="aB">Precisa de ${s.min} ${s.min > 1 ? 'pontos' : 'ponto'} em ${pai}.</p>`}</div><button class="bt pri" id="bMel" ${r >= s.max || !ab || !pts ? 'disabled' : ''}>${r >= s.max ? 'No máximo' : !ab ? 'Bloqueado' : pts ? 'Melhorar (1 ponto)' : 'Sem pontos'}</button><button class="bt" id="bRef" ${gastosArv(id) ? '' : 'disabled'}>Devolver pontos</button></div>`;
   $('#bMel').onclick = () => { if (!pontosArv(id) || !abertoArv(id, s) || rankArv(id, s) >= s.max) return; nvDo(id).a[s.id] = rankArv(id, s) + 1; gravaNv(); Som.toca('ok'); Som.toca('magia', .5); desenhaArv(); const b = $('#bMel'); (b.disabled ? $(`#arvP [data-n="${s.id}"]`) : b).focus(); };

@@ -57,6 +57,7 @@ function dano(alvo, v, de, o = {}) {
   if (!alvo || alvo.morto || alvo.caido || alvo.fora || alvo.some || alvo.st.inv > 0 || !G.ativo) return 0;
   const time = de ? de.time : 'e'; if (time === alvo.time) return 0; const cp = centro(alvo), op = o.o || (de && centro(de));
   if (alvo.time === 'h' && op && !o.fura) { const w = barreira(op, cp, 'e'); if (w) { bateBarr(w, v, cp); return 0; } }
+  if (alvo.time === 'h' && de && de.pos && !o.fura) { const w = G.her.find(h => h.sugaT > G.t && !h.caido && distXZ(h.pos, alvo.pos) < 3 && distXZ(de.pos, h.pos) - (de.r || 0) < 4.5); if (w) { w.sugou(); FX.raio(centro(de), centro(w), '#a24bff', .05, .2, .3); FX.faiscas(cp, '#a24bff', 6, 3, .3, .14); Som.toca('tele', .4); return 0; } } // Devolução da Lix: o portal suga o golpe de perto
   if (de) { v *= val(de, 'dmg') * (de.time === 'h' ? arvDano(de) : 1); if (de.time === 'h' && de !== G.ctrl && de.tipo === 'heroi' && !o.bruto) v *= de.bot ? .42 : .62; if (de.time === 'e') v *= (G.dif || 1) * NIVEIS[nivel][2] * (de.forte || 1); }
   if (alvo.bloq && time === 'h' && op && alvo.bloq(v, op)) return 0; // escudo dos cavaleiros
   if (alvo.st.vib > 0) v *= 1.6; // marca de vibranium da Shurick

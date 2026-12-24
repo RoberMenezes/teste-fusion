@@ -9,6 +9,7 @@ const comArvore = () => [...ORDEM, 'clock', 'reverso', 'lightblade'];
 const heroisArv = () => [...ORDEM, ...(clkLivre() ? ['clock'] : []), ...(revLivre() ? ['reverso'] : []), ...(lbLivre() ? ['lightblade'] : [])];
 
 const ICO = {
+  mun: '<path d="M4 21V9c0-3 1-5 2.500-6.500C8 4 9 6 9 9v12zM4 17h5M15 21V9c0-3 1-5 2.500-6.500C19 4 20 6 20 9v12zM15 17h5"/>',
   fis: '<path d="M7 11V7.500a1.500 1.500 0 0 1 3 0V6a1.500 1.500 0 0 1 3 0v1a1.500 1.500 0 0 1 3 0v1.500a1.500 1.500 0 0 1 3 0V14c0 4-2.500 7-6.500 7S5 18.500 5 15v-2.500A1.500 1.500 0 0 1 7 11zM10 7.500V11M13 7v4M16 8.500V11"/>',
   fis2: '<path d="M13 2 4 14h6l-1 8 10-13h-7z"/>', lon: '<circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v6M12 16.500v6M1.500 12h6M16.500 12h6"/>', lon2: '<path d="M3 21 20 4M12 4h8v8M4 14l6 6"/>',
   vel: '<path d="M4 6l6 6-6 6M12 6l6 6-6 6"/>', hab: '<path d="M12 2l2.600 6.700L21.500 11l-6.900 2.300L12 20l-2.600-6.700L2.500 11l6.900-2.300z"/>', rec: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 2.500v5h-5"/>',
@@ -63,12 +64,15 @@ const ARV = {}; function arvore(id) {
   const fis = (x, y, o) => no('fis', x, y, 'Força bruta', 'fis', 5, [['fis', .05]], r => `+${r * 5}% de dano físico, nos golpes de perto`, [], 1, o), lon = (x, y, o) => no('lon', x, y, 'Mira firme', 'lon', 5, [['lon', .05]], r => `+${r * 5}% de dano à distância, em tiros e raios`, [], 1, o);
   const vel = (x, y, pai, o) => no('vel', x, y, 'Mãos rápidas', 'vel', 3, [['vel', .05]], r => `Ataca ${r * 5}% mais rápido`, pai, 1, o), vida = (x, y, o) => no('vida', x, y, 'Mais vida', 'vida', 5, [['vida', .06]], r => `+${r * 6}% de vida máxima`, [], 1, o);
   const def = (x, y, pai, o) => no('def', x, y, 'Pele dura', 'def', 3, [['def', .04]], r => `Recebe ${r * 4}% menos dano`, pai, 2, o), cura = (x, y, pai, o) => no('cura', x, y, 'Mãos que curam', 'cura', 4, [['cura', .08]], r => `+${r * 8}% de cura`, pai, 1, o);
+  // linha de munição: só para quem gasta munição ao atirar
+  const mun = x => { const m = h.mun, um = m && !m.tipos; no('mun', x, h.el ? 25 : 27, 'Mais munição', 'mun', 5, [['mun', .1]], r => `+${r * 10}% de munição${um ? `: ${munArv({ arv: { mun: r * .1 } }, m.max)} ${m.n.toLowerCase()}` : h.el ? ' em todos os elementos que atiram' : ' nos dois tipos de bala'}`, [], 1, h.el ? { solto: 1, topo: 'Munição', cor: '#dfe4ec' } : {});
+    no('mrec', x, h.el ? 53 : 55, 'Recarga veloz', 'rec', 3, [['mrec', .1]], r => `Recarrega a munição ${r * 10}% mais rápido`, ['mun']); no('meco', x, 83, 'Tiro econômico', 'mais', 3, [['meco', .08]], r => `${r * 8}% de chance de atirar sem gastar munição`, ['mrec']); };
   if (h.el) {
-    const s = { solto: 1 }, X = i => 8 + i * 14; FILA_EL.forEach((e, i) => { const E = h.el[e]; poder(e + 'e', X(i), 25, E.e.n, e + 'e', P[e + 'e'][0], P[e + 'e'][3], [], { solto: 1, tecla: 'E', topo: E.nome, cor: E.cor }); poder(e + 'c', X(i), 53, E.c.n, e + 'c', P[e + 'c'][0], P[e + 'c'][3], [e + 'e'], { tecla: 'C' }); });
+    const s = { solto: 1 }, X = i => 7 + i * 12.300; mun(X(7)); FILA_EL.forEach((e, i) => { const E = h.el[e]; poder(e + 'e', X(i), 25, E.e.n, e + 'e', P[e + 'e'][0], P[e + 'e'][3], [], { solto: 1, tecla: 'E', topo: E.nome, cor: E.cor }); poder(e + 'c', X(i), 53, E.c.n, e + 'c', P[e + 'c'][0], P[e + 'c'][3], [e + 'e'], { tecla: 'C' }); });
     fis(X(0), 83, s); lon(X(1), 83, s); if (h.papel === 'Suporte') cura(X(2), 83, [], s); else vel(X(2), 83, [], s);
     no('rec', X(3), 83, 'Poderes rápidos', 'rec', 3, [['rec', .06]], r => `E e C de todos os elementos com recarga ${r * 6}% menor`, [], 1, s); no('rel', X(4), 83, 'Relógio rápido', 'dur', 3, [['relogio', .1]], r => `Troca de elemento com recarga ${r * 10}% menor`, [], 1, s); vida(X(5), 83, s); def(X(6), 83, [], s);
   } else {
-    const p = !SO_LONGE.includes(id), l = !SO_PERTO.includes(id), X = i => 8.500 + i * 16.600; if (p) fis(X(0), 27); if (l) lon(X(0), p ? 55 : 27, p ? { pai: ['fis'] } : {}); vel(X(0), p && l ? 83 : 55, [l ? 'lon' : 'fis']);
+    const p = !SO_LONGE.includes(id), l = !SO_PERTO.includes(id), m = h.mun ? 1 : 0, X = i => m ? 7.500 + (i && i + 1) * 14.200 : 8.500 + i * 16.600; if (m) mun(21.700); if (p) fis(X(0), 27); if (l) lon(X(0), p ? 55 : 27, p ? { pai: ['fis'] } : {}); vel(X(0), p && l ? 83 : 55, [l ? 'lon' : 'fis']);
     ['e', 'q', 'c', 'x'].forEach((k, i) => { const a = h[k], q = P[k], o = { tecla: k.toUpperCase(), d: `${a.n}:` }; poder(k + '1', X(i + 1), 27, a.n, k, q[0], q[3], [], { tecla: o.tecla }); poder(k + '2', X(i + 1), 55, q[1], k, q[2], q[3], [k + '1'], o);
       if (k === 'x') no('carga', X(4), 83, 'Carga rápida', 'carga', 3, [['carga', .08]], r => `A ultimate carrega ${r * 8}% mais rápido`, ['x2'], 1, { tecla: 'X' }); else if (a.cd >= 3) no('r' + k, X(i + 1), 83, 'Recarga menor', 'rec', 3, [['r' + k, .07]], r => `Recarga ${r * 7}% menor`, [k + '2'], 1, o); });
     vida(X(5), 27); if (h.papel === 'Suporte') { cura(X(5), 55, ['vida']); def(X(5), 83, ['cura']); } else def(X(5), 55, ['vida']);
@@ -79,8 +83,9 @@ const rankArv = (id, n) => clamp(Math.floor(+nvDo(id).a[n.id] || 0), 0, n.max);
 const gastosArv = id => arvore(id).reduce((s, n) => s + rankArv(id, n), 0), pontosArv = id => Math.max(0, nvDe(id) - 1 - gastosArv(id));
 const abertoArv = (id, n) => !n.pai.length || n.pai.some(p => rankArv(id, arvore(id).find(q => q.id === p)) >= n.min);
 function bonusArv(id) { // soma dos pontos gastos; null para quem não tem árvore
-  if (!comArvore().includes(id)) return null; const b = { fis: 0, lon: 0, vel: 0, carga: 0, relogio: 0, rec: 0, vida: 0, def: 0, cura: 0, re: 0, rq: 0, rc: 0 }; for (const n of arvore(id)) { const r = rankArv(id, n); if (r) for (const [k, v] of n.f) b[k] = (b[k] || 0) + v * r; } return b;
+  if (!comArvore().includes(id)) return null; const b = { fis: 0, lon: 0, vel: 0, mun: 0, mrec: 0, meco: 0, carga: 0, relogio: 0, rec: 0, vida: 0, def: 0, cura: 0, re: 0, rq: 0, rc: 0 }; for (const n of arvore(id)) { const r = rankArv(id, n); if (r) for (const [k, v] of n.f) b[k] = (b[k] || 0) + v * r; } return b;
 }
+const munArv = (u, v) => u.arv && u.arv.mun ? Math.max(v + 1, Math.round(v * (1 + u.arv.mun))) : v, recMun = u => u.arv ? 1 - u.arv.mrec : 1;
 const vidaArv = (u, v) => Math.round(v * (u.arv ? 1 + u.arv.vida : 1)), recArv = (u, t, cd) => cd * (u.arv ? 1 - (u.arv['r' + t] || 0) - u.arv.rec : 1);
 const temArv = (u, k, t) => u && u.arv && u.arv[`${k}.${t}`] || 0, maisArv = (u, k) => Math.round(temArv(u, k, 'mais')), durArv = (u, k) => 1 + temArv(u, k, 'dur'), escArv = u => 600 + temArv(u, 'q', 'escudo'), curaArv = de => 1 + de.arv.cura + (CX && CX.u === de ? temArv(de, CX.k, 'curap') : 0);
 // de qual poder veio o golpe: e, q, c, x, a (ataque) ou elemento + tecla no Mega Fire
@@ -109,7 +114,7 @@ function aoUsar(u, k) { // efeitos na hora de usar o poder
 // marca a origem de cada golpe dos heróis
 { const f = golpe; golpe = function (u, o) { if (u.time !== 'h') return f(u, o); const a = CX && CX.u === u ? temArv(u, CX.k, 'area') : 0; return comCX(Object.assign({}, CX, { p: 'fis' }), () => f(u, a ? Object.assign({}, o, { r: o.r * (1 + a) }) : o)); }; }
 { const f = raioReto; raioReto = function (u, o) { return u.time === 'h' ? comCX(Object.assign({}, CX, { p: 'lon' }), () => f(u, o)) : f(u, o); }; }
-{ const f = usaAtk; usaAtk = function (u) { const r = comCX({ k: armaEl(u), u }, () => f(u)); if (r && u.arv) u.cd.a *= 1 - u.arv.vel; return r; }; }
+{ const f = usaAtk; usaAtk = function (u) { const m = u.mu, r = comCX({ k: armaEl(u), u }, () => f(u)); if (r && u.mu < m && u.arv && Math.random() < u.arv.meco) u.mu = m; if (r && u.arv) u.cd.a *= 1 - u.arv.vel; return r; }; }
 { const f = usaHab; usaHab = function (u, t) { const k = chavePoder(u, t), r = comCX({ k, u }, () => f(u, t)); if (r && (!u.hold || u.hold.h.seg > 9)) aoUsar(u, k); return r; }; }
 { const f = soltaHab; soltaHab = function (u) { const o = u.hold; if (!o) return f(u); const k = chavePoder(u, o.k); comCX({ k, u }, () => f(u)); if (!(o.h.seg > 9)) aoUsar(u, k); }; }
 { const f = usaUlt; usaUlt = function (u) { const r = comCX({ k: 'x', u }, () => f(u)); if (r) aoUsar(u, 'x'); return r; }; }

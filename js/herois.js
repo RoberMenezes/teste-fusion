@@ -361,12 +361,12 @@ function usaHab(u, t) {
 }
 function soltaHab(u) { const o = u.hold; if (!o) return; u.hold = null; u.poseArma = null; u.cd[o.k] = recArv(u, o.k, o.h.cd); if (!u.caido || o.k === 'q') o.h.usa(u, o.t); u.brilho = null; }
 function usaUlt(u) { const x = def(u).x; if (!x.usa || u.giraT || u.laser || u.caido || u.forma || u.cd.x > 0 || u.voa || u.mira2 || G.parado || u.st.stun > 0 || (x.pode && !x.pode(u))) return false; if (u.hold) soltaHab(u); u.cd.x = CARGA[u.papel]; G.est.ult = (G.est.ult || 0) + 1; Falas.diz(u.id, x.fala, { voz: 'ultimate', p: 4 }); if (x.fala2) depois(1.1, () => Falas.diz(x.fala2[0], x.fala2[1], { voz: 'ultimate', p: 4 })); Som.toca('ultimate'); FX.luz(centro(u), H[u.id].cor, 6, .5); FX.anel(u.pos, H[u.id].cor, 4, .5); x.usa(u); if (G.aoUlt) G.aoUlt(u); return true; }
-function recarrega(u) { const m = munDe(u); if (u.forma) return; if (!m || u.recT > 0 || u.mira2 || u.mu >= maxMun(u)) return; u.recT = m.rec; if (u === G.ctrl) Som.toca('clique'); }
-const maxMun = u => { const m = munDe(u); return m.tipos ? m.tipos[u.bala || 0].max : m.max; };
+function recarrega(u) { const m = munDe(u); if (u.forma) return; if (!m || u.recT > 0 || u.mira2 || u.mu >= maxMun(u)) return; u.recT = m.rec * recMun(u); if (u === G.ctrl) Som.toca('clique'); }
+const maxMun = u => { const m = munDe(u); return munArv(u, m.tipos ? m.tipos[u.bala || 0].max : m.max); };
 function trocaBala(u) { if (u.id !== 'fraslayer' || u.mira2) return; u.bala = u.bala ? 0 : 1; u.mu = Math.min(u.mu, 0); u.recT = .7; Som.toca('clique'); }
 function passoHeroi(u, dt) {
   const d = def(u), mn = munDe(u); if (u.munK !== u.el) { u.munK = u.el; u.mu = undefined; u.recT = 0; }
-  if (mn) { if (!(u.mu >= 0)) u.mu = maxMun(u); if (u.recT > 0) { u.recT -= dt; if (u.recT <= 0) u.mu = maxMun(u); } else if (mn.reg) u.mu = Math.min(maxMun(u), u.mu + mn.reg * dt); else if (u.mu < 1 && !u.hold) recarrega(u); }
+  if (mn) { if (!(u.mu >= 0)) u.mu = maxMun(u); if (u.recT > 0) { u.recT -= dt; if (u.recT <= 0) u.mu = maxMun(u); } else if (mn.reg) u.mu = Math.min(maxMun(u), u.mu + mn.reg / recMun(u) * dt); else if (u.mu < 1 && !u.hold) recarrega(u); }
   if (u.hold) { u.hold.t += dt; if (u.hold.h.segura) u.hold.h.segura(u, dt); if (u.st.stun > 0 || (u.hold && u.hold.t > u.hold.h.seg)) soltaHab(u); }
   if (u.id === 'lang' && u.esc600 !== undefined && !u.escB && !(u.escQ > G.t)) u.esc600 = Math.min(escArv(u), u.esc600 + 60 * dt);
   const e = d.e; if (e && e.usos) { if (u.usosE === undefined) u.usosE = e.usos; if (u.usosE < e.usos && u.cd.e <= 0) { u.usosE++; if (u.usosE < e.usos) u.cd.e = recArv(u, 'e', e.cd); } }

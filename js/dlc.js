@@ -3,7 +3,8 @@
 // ----- desbloqueio: só para quem vence o Void -----
 let voidMem = 0;
 const guardaVoid = () => { voidMem = 1; try { localStorage.setItem('testefusion_void', '1'); } catch (e) { } };
-const dlcLivre = () => { try { if (localStorage.getItem('testefusion_void') === '1') voidMem = 1; } catch (e) { } return !!voidMem; };
+const TODAS = /[?&#]todas\b/.test(location.search + location.hash); // link que já abre as duas DLCs, sem mexer no progresso guardado
+const dlcLivre = () => { if (TODAS) return true; try { if (localStorage.getItem('testefusion_void') === '1') voidMem = 1; } catch (e) { } return !!voidMem; };
 const textoSel = () => { $('#selT').textContent = J.dlc === 2 ? 'Equipe do gelo' : J.dlc ? 'Equipe do resgate' : 'Escolha sua equipe'; $('#selP').textContent = J.dlc === 2 ? 'O Light Blade está preso no templo gelado. Escolha quem vai buscar ele.' : J.dlc ? 'O Mega Fire foi capturado. Escolha quem vai atrás dele.' : 'A equipe vale até o fim do jogo e não pode ser trocada.'; $('#selecao').classList.toggle('seldlc', !!J.dlc); $('#selecao').classList.toggle('selgelo', J.dlc === 2); };
 // ----- placa marrom com a espada -----
 const Placa = { pronta: false };

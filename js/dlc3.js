@@ -2,7 +2,7 @@
 // ===== DLC 2 "Ameaça Criogênica": as três fases, as cenas e o menu =====
 // ----- progresso -----
 const salvoG = () => { try { return JSON.parse(localStorage.getItem('testefusion_dlc2')) || {}; } catch (e) { return {}; } };
-const vezesG = () => Math.max(0, Math.floor(+salvoG().z || 0)), geloLivre = () => vezesDlc() >= 1 || vezesG() >= 1 || !!salvoG().f, lbLivre = () => vezesG() >= 1;
+const vezesG = () => Math.max(0, Math.floor(+salvoG().z || 0)), geloLivre = () => TODAS || vezesDlc() >= 1 || vezesG() >= 1 || !!salvoG().f, lbLivre = () => vezesG() >= 1;
 const gravaG = (f, z = vezesG()) => { try { localStorage.setItem('testefusion_dlc2', JSON.stringify({ e: J.eq, f, z })); } catch (e) { } };
 const GUARD_P = 100, GUARD_T = 200, TRICE_N = 300, AZG = '#7fdcff';
 const herG = id => G.her.find(h => h.id === id), falaG = (L, ch) => Falas.seq(L.filter(([id]) => id === 'gelc' || id === 'gelcrex' || emPe(id)), ch);

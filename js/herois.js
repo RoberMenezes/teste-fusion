@@ -380,7 +380,7 @@ function passoClones(dt) { for (const c of G.us.filter(x => x.tipo === 'clone'))
 // ===== Companheiros controlados pelo computador =====
 function iaHeroi(u, dt) {
   if (G.cena.segue) { const s = G.cena.segue(u); if (s) return s; }
-  if (u.el) botTroca(u, dt); const I = u.ia; I.t = (I.t || 0) - dt; const ks = kit(u), alc = u.giraT || u.tro > G.t || u.mart > G.t ? 2.2 : u.golem ? 4.5 : u.laser ? 12 : ks.alc || def(u).alc || 8, out = v3(); let alvo = I.alvo; if (I.t <= 0 || !alvo || alvo.morto || alvo.time === 'h' || alvo.some) { I.t = rnd(.5, .9); I.lado = Math.random() < .3 ? -(I.lado || 1) : I.lado || 1; const s = prox(u, alc < 4 ? 9 : 15); alvo = G.vil && !G.vil.some && !(G.vil.reflete > 0) && (!s || s === G.vil || Math.random() < .5) ? G.vil : s || prox(u, 99); I.alvo = alvo; }
+  if (u.el) botTroca(u, dt); const I = u.ia; I.t = (I.t || 0) - dt; const ks = kit(u), alc = u.giraT || u.tro > G.t || u.mart > G.t ? 2.2 : u.golem ? 4.5 : u.laser ? 12 : ks.alc || def(u).alc || 8, out = v3(); let alvo = I.alvo; if (I.t <= 0 || !alvo || alvo.morto || alvo.time === 'h' || alvo.some) { I.t = rnd(.5, .9); I.lado = Math.random() < .3 ? -(I.lado || 1) : I.lado || 1; const s = prox(u, alc < 4 ? 9 : 15); alvo = G.vil && !G.vil.some && !(G.vil.reflete > 0) && !(G.vil.piso && G.vil.vida <= G.vil.piso) && (!s || s === G.vil || Math.random() < .5) ? G.vil : s || prox(u, 99); I.alvo = alvo; }
   // curar com tiro
   let ferido = null; if (def(u).papel === 'Suporte' && !u.forma) { for (const h of vivos()) if (h !== u && h.vida / h.max < .72 && (!ferido || h.vida / h.max < ferido.vida / ferido.max)) ferido = h; if (u.id === 'hyneon') ferido = null; }
   // levantar quem caiu

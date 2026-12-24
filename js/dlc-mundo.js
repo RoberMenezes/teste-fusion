@@ -233,8 +233,8 @@ function passoInv(s, dt) {
   if (a && !(s.st.stun > 0)) { const v = a.pos.clone().sub(s.pos).setY(0), L = v.length() - a.r; v.normalize(); if (!(s.ocup > 0)) s.yaw += angDif(s.yaw, Math.atan2(v.x, v.z)) * Math.min(1, 8 * dt); s.mira = centro(a); s.ta -= dt; if (!(s.ocup > 0) && !(s.st.blind > 0)) INV[s.sub].ia(s, a, L, v, out); if (out.lengthSq() > 1) out.normalize(); }
   move(s, out, dt);
 }
-function criaInv(sub, pos, yaw) {
+function criaInv(sub, pos, yaw, rig) {
   const d = INV[sub], k = pick(TIPOS[sub]), s = novoU({ id: 'soldado', sub, tipo: 'soldado', time: 'e', nome: sub, cor: d.corM, corM: d.corM, corB: d.corM, vida: d.vida * 1.2, max: d.vida * 1.2, pos: pos.clone(), yaw, r: d.r, velB: d.vel * rnd(.93, 1.07), ta: rnd(.6, 1.6), z: rnd(6), lado: pick([-1, 1]), escF: d.esc || 0, bloq: d.bloq, passoP: passoInv, dlc: 1 });
   s.aoMorrer = () => { const c = centro(s); if (sub === 'robo') { FX.explosao(c, '#ff8a3a', 1.4); FX.faiscas(c, '#ffd08a', 16, 7, .6, .1); Som.toca('expl', .35); } else FX.fumaca(c, sub === 'brutamonte' ? '#2a1c3a' : '#8a7f70', 6, .8, .9, 1.4, .4); };
-  poeRig(s, rigInv(k)); G.sold.push(s); return s;
+  poeRig(s, rig || rigInv(k)); G.sold.push(s); return s;
 }

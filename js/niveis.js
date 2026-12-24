@@ -7,6 +7,8 @@ const nvDo = id => { let d = nvMem[id]; if (!d || typeof d !== 'object') d = nvM
 const nvDe = id => Math.min(NV_MAX, 1 + Math.floor(nvDo(id).xp / XP_NV));
 // os pontos são divididos entre os níveis para toda árvore ficar completa exatamente no nível NV_ARV
 const ptsNv = (id, n) => Math.floor(arvore(id).reduce((s, q) => s + q.max, 0) * (Math.min(n, NV_ARV) - 1) / (NV_ARV - 1));
+// depois da árvore completa, cada nível dá 2% de dano, cura e vida
+const extraNv = n => .02 * Math.max(0, n - NV_ARV);
 const comArvore = () => [...ORDEM, 'clock', 'reverso', 'lightblade'];
 const heroisArv = () => [...ORDEM, ...(clkLivre() ? ['clock'] : []), ...(revLivre() ? ['reverso'] : []), ...(lbLivre() ? ['lightblade'] : [])];
 
@@ -85,17 +87,17 @@ const rankArv = (id, n) => clamp(Math.floor(+nvDo(id).a[n.id] || 0), 0, n.max);
 const gastosArv = id => arvore(id).reduce((s, n) => s + rankArv(id, n), 0), pontosArv = id => Math.max(0, ptsNv(id, nvDe(id)) - gastosArv(id));
 const abertoArv = (id, n) => !n.pai.length || n.pai.some(p => rankArv(id, arvore(id).find(q => q.id === p)) >= n.min);
 function bonusArv(id) { // soma dos pontos gastos; null para quem não tem árvore
-  if (!comArvore().includes(id)) return null; const b = { fis: 0, lon: 0, vel: 0, mun: 0, mrec: 0, meco: 0, carga: 0, relogio: 0, rec: 0, vida: 0, def: 0, cura: 0, re: 0, rq: 0, rc: 0 }; for (const n of arvore(id)) { const r = rankArv(id, n); if (r) for (const [k, v] of n.f) b[k] = (b[k] || 0) + v * r; } return b;
+  if (!comArvore().includes(id)) return null; const b = { extra: extraNv(nvDe(id)), fis: 0, lon: 0, vel: 0, mun: 0, mrec: 0, meco: 0, carga: 0, relogio: 0, rec: 0, vida: 0, def: 0, cura: 0, re: 0, rq: 0, rc: 0 }; for (const n of arvore(id)) { const r = rankArv(id, n); if (r) for (const [k, v] of n.f) b[k] = (b[k] || 0) + v * r; } return b;
 }
 const munArv = (u, v) => u.arv && u.arv.mun ? Math.max(v + 1, Math.round(v * (1 + u.arv.mun))) : v, recMun = u => u.arv ? 1 - u.arv.mrec : 1;
-const vidaArv = (u, v) => Math.round(v * (u.arv ? 1 + u.arv.vida : 1)), recArv = (u, t, cd) => cd * (u.arv ? 1 - (u.arv['r' + t] || 0) - u.arv.rec : 1);
-const temArv = (u, k, t) => u && u.arv && u.arv[`${k}.${t}`] || 0, maisArv = (u, k) => Math.round(temArv(u, k, 'mais')), durArv = (u, k) => 1 + temArv(u, k, 'dur'), escArv = u => 600 + temArv(u, 'q', 'escudo'), curaArv = de => 1 + de.arv.cura + (CX && CX.u === de ? temArv(de, CX.k, 'curap') : 0);
+const vidaArv = (u, v) => Math.round(v * (u.arv ? (1 + u.arv.vida) * (1 + u.arv.extra) : 1)), recArv = (u, t, cd) => cd * (u.arv ? 1 - (u.arv['r' + t] || 0) - u.arv.rec : 1);
+const temArv = (u, k, t) => u && u.arv && u.arv[`${k}.${t}`] || 0, maisArv = (u, k) => Math.round(temArv(u, k, 'mais')), durArv = (u, k) => 1 + temArv(u, k, 'dur'), escArv = u => 600 + temArv(u, 'q', 'escudo'), curaArv = de => (1 + de.arv.cura + (CX && CX.u === de ? temArv(de, CX.k, 'curap') : 0)) * (1 + de.arv.extra);
 // de qual poder veio o golpe: e, q, c, x, a (ataque) ou elemento + tecla no Mega Fire
 const chavePoder = (u, t) => def(u).el && (t === 'e' || t === 'c') ? u.el + t : t;
 function poderDe(de) { if (de.tipo === 'clone') return de.id === 'clone' ? 'q' : 'plantac'; const k = CX && CX.k; return (!k || k === 'a') && (de.forma || de.mira2 || de.semCd) ? 'x' : k; }
 const armaEl = u => !u.el ? 'a' : u.golem ? 'terrac' : u.asa > G.t || u.mart > G.t ? 'ventoc' : u.arco5 > 0 ? 'geloc' : u.arg > G.t ? 'fogoe' : u.esp > G.t ? 'solare' : u.tro > G.t ? 'trovaoc' : 'a';
 const donoArv = de => { const h = de && (de.tipo === 'heroi' ? de : de.dono); return h && h.arv ? h : null; };
-function arvDano(de) { const h = donoArv(de); if (!h) return 1; const p = CX && CX.p; return (p === 'fis' ? 1 + h.arv.fis : p === 'lon' ? 1 + h.arv.lon : 1) * (1 + temArv(h, poderDe(de), 'dano')); }
+function arvDano(de) { const h = donoArv(de); if (!h) return 1; const p = CX && CX.p; return (p === 'fis' ? 1 + h.arv.fis : p === 'lon' ? 1 + h.arv.lon : 1) * (1 + temArv(h, poderDe(de), 'dano')) * (1 + h.arv.extra); }
 { const f = dano; dano = function (alvo, v, de, o) { // efeitos em quem foi atingido
   const r = f(alvo, v, de, o); if (!(r > 0) || !de || de.time !== 'h') return r; const h = donoArv(de), k = h && poderDe(de); if (!k || k === 'a' || k === 'dot') return r; let n = temArv(h, k, 'vamp'); if (n && !h.caido) h.vida = Math.min(h.max, h.vida + r * n); if (alvo.morto || !(alvo.vida > 0)) return r;
   const M = alvo.arvT || (alvo.arvT = {}); if ((n = temArv(h, k, 'stun')) && !(M.s > G.t)) { M.s = G.t + 6; poe(alvo, 'stun', n); } if (n = temArv(h, k, 'slow')) poe(alvo, 'slow', n); if ((n = temArv(h, k, 'marca')) && !(alvo.st.vuln > 0 && alvo.st.vulnK > n)) poe(alvo, 'vuln', 4, n);
@@ -131,7 +133,7 @@ function somaXp() { // soma o dano e a cura desde a última conta
 }
 function passoXp(dt) { if ((xpRel -= dt) > 0) return; xpRel = 1; somaXp(); }
 function subiuNv(id, n, p) {
-  const u = G.her.find(h => h.id === id && !h.caido); if (J.modo !== 'luta') return; G.aviso = { t: 4, x: `${H[id].nome} subiu para o nível ${n}!${p ? ` Ganhou ${p} ${p > 1 ? 'pontos' : 'ponto'} de habilidade.` : ''}${n === NV_ARV ? ' Agora dá para completar a árvore!' : ''}${n >= NV_MAX ? ' É o nível máximo!' : ''}` }; Som.toca('ok'); Som.toca('ultimate', .5);
+  const u = G.her.find(h => h.id === id && !h.caido); if (J.modo !== 'luta') return; if (u && u.arv && n > NV_ARV) { const e = extraNv(n), k = (1 + e) / (1 + u.arv.extra); u.arv.extra = e; if (!u.forma && !u.golem) { const m = Math.round(u.max * k); u.vida += Math.max(0, m - u.max); u.max = m; } } G.aviso = { t: 4, x: `${H[id].nome} subiu para o nível ${n}!${p ? ` Ganhou ${p} ${p > 1 ? 'pontos' : 'ponto'} de habilidade.` : ''}${n > NV_ARV ? ` Bônus de mestre: +${Math.round(extraNv(n) * 100)}% de dano, cura e vida.` : ''}${n === NV_ARV ? ' Agora dá para completar a árvore!' : ''}${n >= NV_MAX ? ' É o nível máximo!' : ''}` }; Som.toca('ok'); Som.toca('ultimate', .5);
   if (u && u.rig) { const c = centro(u); FX.anel(u.pos, '#ffd77a', 3, .7); FX.luz(c, '#ffd77a', 4, .6); FX.faiscas(c, '#ffe6a0', 30, 6, .8, .2); numero(c, `Nível ${n}!`, '#ffd77a', 1); }
 }
 const totalPts = () => heroisArv().reduce((s, id) => s + pontosArv(id), 0);
@@ -149,7 +151,7 @@ function desenhaArv() {
   const id = arvId, L = arvore(id), pts = pontosArv(id), cheio = nvDe(id) >= NV_MAX, xp = cheio ? XP_NV : nvDo(id).xp % XP_NV; if (!L.some(n => n.id === arvNo)) arvNo = L[0].id; const s = L.find(n => n.id === arvNo), r = rankArv(id, s), ab = abertoArv(id, s), pai = s.pai.map(p => L.find(q => q.id === p).n).join(' ou ');
   const liga = L.flatMap(n => n.pai.length ? n.pai.map(p => [L.find(q => q.id === p), n]) : n.solto ? [] : [[{ x: 50, y: 5 }, n]]).map(([a, b]) => { const on = abertoArv(id, b), m = b.pai.length ? (a.y + b.y) / 2 : 11; return `<path class="${on ? 'on' : ''}" d="M${a.x} ${a.y}V${m}H${b.x}V${b.y}"/>`; });
   liga.sort((a, b) => a.includes('"on"') - b.includes('"on"'));
-  $('#arvP').innerHTML = `<div class="aT"><div><h3 style="color:${H[id].cor}">${H[id].nome}</h3><p>Nível ${nvDe(id)}</p></div><div class="aX"><div class="pclk"><i style="width:${xp / XP_NV * 100}%"></i></div><p>${cheio ? 'Nível máximo!' : `${nBR(xp)} de ${nBR(XP_NV)} para o nível ${nvDe(id) + 1}`}</p></div><p class="aP${pts ? ' tem' : ''}"><b>${pts}</b>${pts === 1 ? 'ponto disponível' : 'pontos disponíveis'}</p></div>
+  $('#arvP').innerHTML = `<div class="aT"><div><h3 style="color:${H[id].cor}">${H[id].nome}</h3><p>Nível ${nvDe(id)}</p></div>${nvDe(id) > NV_ARV ? `<p class="aM"><b>+${Math.round(extraNv(nvDe(id)) * 100)}%</b> de dano, cura e vida</p>` : ''}<div class="aX"><div class="pclk"><i style="width:${xp / XP_NV * 100}%"></i></div><p>${cheio ? 'Nível máximo!' : `${nBR(xp)} de ${nBR(XP_NV)} para o nível ${nvDe(id) + 1}`}</p></div><p class="aP${pts ? ' tem' : ''}"><b>${pts}</b>${pts === 1 ? 'ponto disponível' : 'pontos disponíveis'}</p></div>
 <div class="aR"><div class="aQ"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${liga.join('')}</svg>${L.filter(n => n.topo).map(n => `<em style="left:${n.x}%;color:${n.cor}">${n.topo}</em>`).join('')}${L.map(n => { const q = rankArv(id, n), a = abertoArv(id, n); return `<button data-n="${n.id}" class="${q ? 'tem' : ''}${q >= n.max ? ' cheio' : ''}${a ? '' : ' tr'}${n === s ? ' foco' : ''}" style="left:${n.x}%;top:${n.y}%" aria-pressed="${n === s}" aria-label="${n.n}, ${q} de ${n.max}${a ? '' : ', bloqueado'}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[n.ic]}</svg>${n.tecla ? `<kbd>${n.tecla}</kbd>` : ''}<b>${q}/${n.max}</b><span>${n.n}</span></button>`; }).join('')}</div></div>
 <div class="aD" aria-live="polite"><div><h4>${s.n}</h4><p>${s.d ? `${s.d} ` : ''}${s.tx(r || 1)}.${r && r < s.max ? ` <b>Próximo ponto:</b> ${s.tx(r + 1)}.` : ''}</p>${ab ? '' : `<p class="aB">Precisa de ${s.min} ${s.min > 1 ? 'pontos' : 'ponto'} em ${pai}.</p>`}</div><button class="bt pri" id="bMel" ${r >= s.max || !ab || !pts ? 'disabled' : ''}>${r >= s.max ? 'No máximo' : !ab ? 'Bloqueado' : pts ? 'Melhorar (1 ponto)' : 'Sem pontos'}</button><button class="bt" id="bRef" ${gastosArv(id) ? '' : 'disabled'}>Devolver pontos</button></div>`;
   $('#bMel').onclick = () => { if (!pontosArv(id) || !abertoArv(id, s) || rankArv(id, s) >= s.max) return; nvDo(id).a[s.id] = rankArv(id, s) + 1; gravaNv(); Som.toca('ok'); Som.toca('magia', .5); desenhaArv(); const b = $('#bMel'); (b.disabled ? $(`#arvP [data-n="${s.id}"]`) : b).focus(); };

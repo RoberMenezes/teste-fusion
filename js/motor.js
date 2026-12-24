@@ -7,7 +7,9 @@ const vivos = () => G.her.filter(h => !h.caido && !h.fora);
 const aliados = u => G.her.filter(h => !h.caido && !h.fora);
 const centro = u => v3(u.pos.x, u.pos.y + u.alt * .58, u.pos.z);
 const frente = (u, d = 1) => v3(Math.sin(u.yaw) * d, 0, Math.cos(u.yaw) * d);
-const depois = (t, fn, dono) => G.fila.push({ t, fn, dono, v: G.quem });
+// CX diz de onde vem o golpe (ataque, habilidade ou ultimate; físico ou à distância). A árvore de habilidades usa isso no dano.
+let CX = null; const comCX = (c, fn) => { const a = CX; CX = c; try { return fn(); } finally { CX = a; } };
+const depois = (t, fn, dono) => { const c = CX; G.fila.push({ t, fn: c ? () => comCX(c, fn) : fn, dono, v: G.quem }); };
 // Neal (velocista) e Espectro Prime (máquina) não sentem câmera lenta nem tempo parado.
 // G.quem marca o que é do vilão (golpes na fila e zonas), para isso continuar andando sozinho.
 const comoVil = fn => { const a = G.quem; G.quem = 1; try { fn(); } finally { G.quem = a; } };
@@ -47,15 +49,15 @@ function noObst(x, y, z, r = 0) { if (G.cena.raio && y < 9 && Math.hypot(x, z) >
 function linhaLivre(a, b) { const d = b.clone().sub(a), n = Math.ceil(d.length() / .6); for (let i = 1; i < n; i++) { const t = i / n; if (noObst(a.x + d.x * t, a.y + d.y * t, a.z + d.z * t)) return false; } return true; }
 // A ultimate carrega com dano e cura; cd.x guarda quantos pontos ainda faltam
 const CARGA = { DPS: 5000, Vanguarda: 5000, Suporte: 5000 };
-function cargaUlt(de, q) { const h = de && (de.tipo === 'heroi' ? de : de.dono); if (!h || h.tipo !== 'heroi' || h.el || h.tempF) return; h.cd.x = Math.max(0, h.cd.x - q * val(h, 'ult')); }
+function cargaUlt(de, q) { const h = de && (de.tipo === 'heroi' ? de : de.dono); if (!h || h.tipo !== 'heroi' || h.el || h.tempF) return; h.cd.x = Math.max(0, h.cd.x - q * val(h, 'ult') * (h.arv ? 1 + h.arv.carga : 1)); }
 function dano(alvo, v, de, o = {}) {
   if (!alvo || alvo.morto || alvo.caido || alvo.fora || alvo.some || alvo.st.inv > 0 || !G.ativo) return 0;
   const time = de ? de.time : 'e'; if (time === alvo.time) return 0; const cp = centro(alvo), op = o.o || (de && centro(de));
   if (alvo.time === 'h' && op && !o.fura) { const w = barreira(op, cp, 'e'); if (w) { bateBarr(w, v, cp); return 0; } }
-  if (de) { v *= val(de, 'dmg'); if (de.time === 'h' && de !== G.ctrl && de.tipo === 'heroi' && !o.bruto) v *= de.bot ? .42 : .62; if (de.time === 'e') v *= (G.dif || 1) * NIVEIS[nivel][2]; }
+  if (de) { v *= val(de, 'dmg') * (de.time === 'h' ? arvDano(de) : 1); if (de.time === 'h' && de !== G.ctrl && de.tipo === 'heroi' && !o.bruto) v *= de.bot ? .42 : .62; if (de.time === 'e') v *= (G.dif || 1) * NIVEIS[nivel][2]; }
   if (alvo.bloq && time === 'h' && op && alvo.bloq(v, op)) return 0; // escudo dos cavaleiros
   if (alvo.st.vib > 0) v *= 1.6; // marca de vibranium da Shurick
-  if (alvo.st.vuln > 0) v *= 1 + (alvo.st.vulnK || .05); v *= val(alvo, 'def');
+  if (alvo.st.vuln > 0) v *= 1 + (alvo.st.vulnK || .05); v *= val(alvo, 'def') * (alvo.arv ? 1 - alvo.arv.def : 1);
   if (alvo.reflete > 0 && de && de.time === 'h') { FX.anel(cp, '#b06cff', 1.6, .3, cp.y); if (de.tipo === 'heroi' && G.t > (de.refT || 0)) { de.refT = G.t + .5; FX.raio(cp, centro(de), '#b06cff', .05, .2, .3); alvo.reflete2 = 1; dano(de, Math.min(26, v * .35 + 5), alvo, { fura: true }); } return 0; }
   if (alvo.escudoV > 0) { const a = Math.min(alvo.escudoV, v); alvo.escudoV -= a; v -= a; FX.faiscas(cp, '#b06cff', 3, 3, .3, .1); if (alvo.escudoV <= 0) { FX.explosao(cp, '#9a45ee', 1.6); Som.toca('escudo'); } if (v <= 0) return 0; }
   if (alvo.tropa && de) v *= noMeio(de); // na multidão, o golpe em área perde força depois dos primeiros atingidos
@@ -66,7 +68,7 @@ function dano(alvo, v, de, o = {}) {
   if (alvo.vida <= 0) { alvo.vida = 0; morre(alvo, de); } return v;
 }
 function numero(p, v, cor, g) { if (G.nums.length < 50) G.nums.push({ p: p.clone().add(v3(rnd(-.4, .4), rnd(.3, .8), rnd(-.4, .4))), v: typeof v === 'number' ? Math.round(v) : v, cor, t: .8, g }); }
-function cura(alvo, v, de) { if (!alvo || alvo.caido || alvo.fora) return; const a = Math.min(alvo.max - alvo.vida, v); alvo.vida += a; if (a > 1) { FX.aura(centro(alvo), '#6dffb0', .5, .22, 1.6, .6); if ((de === G.ctrl || alvo === G.ctrl) && a > 5) numero(centro(alvo), '+' + Math.round(a), '#6dffb0'); if (de && de.id) { G.est['c_' + de.id] = (G.est['c_' + de.id] || 0) + a; cargaUlt(de, a); } } return a; }
+function cura(alvo, v, de) { if (!alvo || alvo.caido || alvo.fora) return; if (de && de.arv) v *= curaArv(de); const a = Math.min(alvo.max - alvo.vida, v); alvo.vida += a; if (a > 1) { FX.aura(centro(alvo), '#6dffb0', .5, .22, 1.6, .6); if ((de === G.ctrl || alvo === G.ctrl) && a > 5) numero(centro(alvo), '+' + Math.round(a), '#6dffb0'); if (de && de.id) { G.est['c_' + de.id] = (G.est['c_' + de.id] || 0) + a; cargaUlt(de, a); } } return a; }
 function morre(u, de) {
   if (u.tipo === 'heroi') { u.caido = true; u.lev = 0; u.st = {}; u.dash = null; if (u.voltar) u.voltar(true); FX.fumaca(u.pos, '#4a4a50', 5, 1, 1); if (G.aoCair) G.aoCair(u); return; }
   u.morto = true;
@@ -90,11 +92,11 @@ const FORMA = {
 function tiro(u, o) {
   const p = (o.de || mao(u, o.mao)).clone(), d = (o.dir || dirMira(u, p)).clone().normalize(), kc = clamp((o.dmg || o.explD || 20) / 38, .4, 1.5); if (!o.semCoice) { coice(u, kc); if (!o.de || p.distanceTo(u.pos) < 3) FX.disparo(p, d, o.cor, kc, u); } if (o.esp) d.add(v3(rnd(-o.esp, o.esp), rnd(-o.esp, o.esp) * .6, rnd(-o.esp, o.esp))).normalize();
   const m = new THREE.Mesh(FORMA[o.forma || 'bola'](), o.solido ? matS(o.cor) : matP(o.cor, o.k)); m.scale.setScalar(o.tam || .13); m.position.copy(p); m.lookAt(p.clone().add(d)); G.cenaR.add(m);
-  const b = Object.assign({ m, pos: p, vel: d.multiplyScalar(o.v || 30), r: .18, vida: 2.2, time: u.time, dono: u, hit: new Set(), rastro: .02, rt: 0 }, o); b.de = u; b.cor = o.cor; G.proj.push(b); return b;
+  const b = Object.assign({ m, pos: p, vel: d.multiplyScalar(o.v || 30), r: .18, vida: 2.2, time: u.time, dono: u, hit: new Set(), rastro: .02, rt: 0 }, o); b.de = u; b.cor = o.cor; if (u.time === 'h') b.cx = Object.assign({}, CX, { p: 'lon' }); G.proj.push(b); return b;
 }
 function fimP(b, p, alvo) { b.fim = true; if (b.explR) { FX.explosao(p, b.cor, b.explR); Som.toca('expl', .5); area(p, b.explR, b.explD || b.dmg, b.de, { emp: b.emp, cai: true, fn: b.fn, o: b.oIni }); if (b.time === 'h' || distXZ(p, G.ctrl ? G.ctrl.pos : p) < 12) treme(.12); } else FX.faiscas(p, b.cor, 5, 3.5, .25, .1); if (b.aoFim) b.aoFim(p, alvo); }
 function passoProj(dt, dtE, dtV = dtE) {
-  for (const b of G.proj) {
+  for (const b of G.proj) { CX = b.cx || null;
     const t = b.time === 'e' ? b.de === G.vil ? dtV : dtE : dt; if (t <= 0 || G.congT > 0 && b.time === 'e' && b.de && b.de.tipo === 'soldado') continue; b.vida -= t; if (b.atraso > 0) { b.atraso -= t; continue; }
     if (b.busca && b.alvo && !b.alvo.morto && !b.alvo.caido) { const d = centro(b.alvo).sub(b.pos).normalize(), s = b.vel.length(); b.vel.normalize().lerp(d, 1 - Math.exp(-b.busca * t)).normalize().multiplyScalar(s); }
     if (b.g) b.vel.y -= b.g * t; const n = Math.max(1, Math.ceil(b.vel.length() * t / .5)); 
@@ -110,7 +112,7 @@ function passoProj(dt, dtE, dtV = dtE) {
     }
     b.m.position.copy(b.pos); if (b.gira) b.m.rotateY(b.gira * t); else if (b.vel.lengthSq() > .1) b.m.lookAt(b.pos.clone().add(b.vel)); b.rt -= t; if (b.rt <= 0 && b.rastro) { b.rt = b.rastro; FX.aura(b.pos, b.cor, .04, (b.tam || .13) * 2.4, 0, .22, .7); if (b.fumo) FX.fumaca(b.pos, '#77757c', 1, .35, .6, .2, .3); } if (b.passo) b.passo(b, t); if (b.vida <= 0 && !b.fim) { if (b.explR) fimP(b, b.pos); else b.fim = true; }
   }
-  G.proj = G.proj.filter(b => { if (b.fim) G.cenaR.remove(b.m); return !b.fim; });
+  CX = null; G.proj = G.proj.filter(b => { if (b.fim) G.cenaR.remove(b.m); return !b.fim; });
 }
 function raioReto(u, o) { // acerto instantâneo
   const a = o.de || mao(u, o.mao), d = dirMira(u, a); { const kc = clamp((o.dmg || 20) / 38, .4, 1.8); coice(u, kc); FX.disparo(a, d, o.cor || '#ffffff', kc, u); } let L = o.alc || 40; for (let s = .5; s < L; s += .4) { const x = a.x + d.x * s, y = a.y + d.y * s, z = a.z + d.z * s; if (y < 0 && !semPiso(x, z) || noObst(x, y, z)) { L = s; break; } }
@@ -118,8 +120,8 @@ function raioReto(u, o) { // acerto instantâneo
   for (const h of o.fura ? es : es.slice(0, 1)) { dano(h.e, o.dmg * (h.cab && o.cabeca ? o.cabeca : 1), u, { crit: h.cab && o.cabeca, emp: o.emp }); if (o.fn) o.fn(h.e); } if (!o.fura && es[0]) L = Math.min(L, es[0].t);
   const b = a.clone().addScaledVector(d, L); if (o.vis !== 0) (o.vis || ((x, y) => FX.feixe(x, y, o.cor, o.w || .04, .12)))(a, b); FX.faiscas(b, o.cor || '#fff', 5, 3, .25, .1); return { a, b, es };
 }
-function zona(o) { const z = Object.assign({ t: 0, tk: 0, iv: .5, v: G.quem }, o); if (z.vis) { z.m = z.vis; G.cenaR.add(z.m); } G.zonas.push(z); return z; }
-function passoZonas(dt, soVil) { for (const z of G.zonas) { if (soVil && !z.v) continue; z.t += dt; z.tk -= dt; if (z.segue) z.pos.copy(z.segue.pos); if (z.anda) z.anda(z, dt); if (z.tk <= 0) { z.tk = z.iv; z.fn(z); } if (z.m) { z.m.position.set(z.pos.x, z.m.position.y, z.pos.z); if (z.gira) z.m.rotation.y += z.gira * dt; if (z.m.material && z.m.material.transparent && z.op) z.m.material.opacity = z.op * Math.min(1, (z.d - z.t) * 2, z.t * 5); } if (z.t >= z.d || z.mata) { z.mata = true; if (z.m) G.cenaR.remove(z.m); if (z.fim) z.fim(z); } } G.zonas = G.zonas.filter(z => !z.mata); }
+function zona(o) { const z = Object.assign({ t: 0, tk: 0, iv: .5, v: G.quem, cx: CX }, o); if (z.vis) { z.m = z.vis; G.cenaR.add(z.m); } G.zonas.push(z); return z; }
+function passoZonas(dt, soVil) { for (const z of G.zonas) { if (soVil && !z.v) continue; CX = z.cx; z.t += dt; z.tk -= dt; if (z.segue) z.pos.copy(z.segue.pos); if (z.anda) z.anda(z, dt); if (z.tk <= 0) { z.tk = z.iv; z.fn(z); } if (z.m) { z.m.position.set(z.pos.x, z.m.position.y, z.pos.z); if (z.gira) z.m.rotation.y += z.gira * dt; if (z.m.material && z.m.material.transparent && z.op) z.m.material.opacity = z.op * Math.min(1, (z.d - z.t) * 2, z.t * 5); } if (z.t >= z.d || z.mata) { z.mata = true; if (z.m) G.cenaR.remove(z.m); if (z.fim) z.fim(z); } } CX = null; G.zonas = G.zonas.filter(z => !z.mata); }
 const disco = (r, cor, op = .4, k = 1.2) => { const m = new THREE.Mesh(geo('dsc', () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)), FX.mat(cor, k, op)); m.scale.set(r, 1, r); m.position.y = .07; return m; };
 function runa(r, cor) { const g = new THREE.Group(), m = FX.mat(cor, 2.2, .9); for (const [a, b] of [[.96, 1], [.74, .77], [.44, .46]]) g.add(new THREE.Mesh(new THREE.RingGeometry(a, b, 56), m)); for (let i = 0; i < 2; i++) { const q = new THREE.Mesh(new THREE.RingGeometry(.74, .77, 3 + i), m); q.rotation.z = i * .8; g.add(q); } for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = new THREE.Mesh(new THREE.PlaneGeometry(.05, .13), m); q.position.set(Math.cos(a) * .86, Math.sin(a) * .86, 0); q.rotation.z = a + i; g.add(q); } g.scale.setScalar(r); g.userData.m = m; return g; }
 // aviso no chão + golpe do inimigo

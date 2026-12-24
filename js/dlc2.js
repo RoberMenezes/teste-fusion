@@ -1,10 +1,10 @@
 'use strict';
 // ===== DLC, fase 2 (corredores do coliseu), fase 3 (arena) e o final =====
 const PARTES = [
-  { nome: 'Celas', z0: 78, z1: 44, w: 9, n: 50, el: [.99], cap: 11, dif: 2.6 },
-  { nome: 'Corredor', z0: 44, z1: 0, w: 7, n: 50, el: [.99], cap: 12, dif: 3 },
-  { nome: 'Escadarias', z0: 0, z1: -38, w: 11, n: 50, el: [.99], cap: 13, dif: 3.3 },
-  { nome: 'Portão', z0: -38, z1: -78, w: 11.4, n: 50, el: [.5, .99], cap: 14, dif: 3.5 }
+  { nome: 'Celas', z0: 78, z1: 44, w: 9, dif: 1.4 },
+  { nome: 'Corredor', z0: 44, z1: 0, w: 7, dif: 1.45 },
+  { nome: 'Escadarias', z0: 0, z1: -38, w: 11, dif: 1.5 },
+  { nome: 'Portão', z0: -38, z1: -78, w: 11.4, dif: 1.5 }
 ];
 const RAIO_A = 27.4, TRONO = v3(0, 4.6, -25.2);
 const duplaPortal = () => { const f = J.eq.includes('felix'), p = J.eq.includes('peter'), L = f && p ? ['mira', 'viraka'] : f ? ['mira', 'peter'] : p ? ['felix', 'viraka'] : ['felix', 'peter'], livre = L.filter(i => !J.eq.includes(i)); for (const i of ['garraveloz', 'hyneon', 'mira', 'viraka']) if (livre.length < 2 && !J.eq.includes(i) && !livre.includes(i)) livre.push(i); return livre; };
@@ -71,7 +71,7 @@ function braseiroAlto(c, x, z) { const b = new Molde(), f = PEDRA_C.fe(); b.add(
 function montaCol(c, sombra) {
   zeraG(); limpaCena(); cena = new THREE.Scene(); G.cenaR = cena; G.fase = 4; G.cena = c; cena.add(c.g); const e = new THREE.Scene(); e.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), c.ceuM.material)); const ch = new THREE.Mesh(new THREE.CircleGeometry(40, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: C('#6a4a2c') })); ch.position.y = -4; e.add(ch); cena.environment = pmrem.fromScene(e, .03).texture; cena.fog = new THREE.Fog(C(c.nevoa[0]), c.nevoa[1], c.nevoa[2]); luzes(c.sol, c.amb, sombra); cena.add(sol.target); FX.iniciar(cena); G.vil = fantasma(); G.nSold = 0; montaComp(); final.uniforms.ex.value = 1.04; document.body.classList.add('dlc');
   const nv = id => novoHeroi(id, v3(), Math.PI); for (const id of ['megafire', ...(J.modoD === 3 ? J.eq : []), ...duplaPortal()]) G.her.push(nv(id)); G.leve = true; const bots = [...VARIANTES, ...(J.modoD === 3 && !G.her.some(h => h.id === 'reverso') ? ['reverso'] : [])]; for (const id of bots) { const u = nv(id); u.bot = 1; G.her.push(u); if (!J['url_' + id]) J['url_' + id] = ''; } G.leve = false;
-  for (const [k, q] of [['imperio', 11], ['elite', J.modoD === 3 ? 0 : 2]]) { const L = []; for (let i = q - (RESERVA[k] || []).length; i > 0; i--) L.push(rigInv(k)); L.forEach(solta); }
+  for (const [k, q] of [['imperio', 11], ['elite', J.modoD === 3 ? 0 : 4]]) { const L = []; for (let i = q - (RESERVA[k] || []).length; i > 0; i--) L.push(rigInv(k)); L.forEach(solta); }
   G.aoVencer = () => { }; G.aoMetade = null; G.aoCair = () => { Som.toca('aviso'); const u = G.her.find(h => h.caido && h.hold); if (u) { const h = u.hold; if (h.k === 'q' && u.escB) h.h.usa(u, 0); u.hold = null; } if (!vivos().length) depois(1.2, perdeuCol); };
 }
 const focaSol = (x, z) => { const c = G.cena; sol.target.position.set(x, 0, z); sol.position.set(...c.sol[2]).multiplyScalar(1.6).add(sol.target.position); sol.target.updateMatrixWorld(); };
@@ -86,38 +86,37 @@ function telaFim(t, p, linhas1, L) { // tela de resultado com um ou dois botões
 }
 function perdeuCol() { if (J.modo !== 'luta' || vivos().length || !G.dlc) return; guardaClk(); const D = G.dlc; G.ativo = false; telaFim('A equipe caiu', D.f === 2 ? `Vocês voltam em: ${PARTES[D.i].nome}. Levante quem cair e saia das marcas no chão.` : 'Vocês voltam para a arena com o progresso guardado. Levante quem cair e saia das marcas no chão.', `<div><b>Soldados derrotados</b><span>${D.mortos} de ${D.total}</span></div>${D.imp ? `<div><b>Vida do Imperador</b><span>${Math.ceil(D.imp.vida / D.imp.max * 100)}% restante</span></div>` : ''}`, [['Tentar de novo', () => espera(() => { Falas.limpa(true); if (D.f === 2) { montaF2(); comecaF2(D.i); } else { montaF3(); comecaF3({ mortos: D.mortos, vida: Math.ceil(D.imp.vida / D.imp.max * 4) / 4 }); } })], ['Voltar ao menu', menu]]); }
 // ===== Fase 2 =====
-function montaF2() { J.modoD = 2; montaCol(cenaCorredor(), 17); focaSol(0, 64); arruma2(0); }
+function montaF2() { J.modoD = 2; montaCol(cenaCorredor(), 17); poeTropa(G.cena); focaSol(0, 64); arruma2(0); }
 function arruma2(i) { const p = PARTES[i]; G.her.forEach((h, k) => { const l = k < 3 ? (k - 1) * 2 : ((k - 3) % 3 - 1) * 2.8 + (k > 5 ? 1 : -.6), z = p.z0 - (k < 3 ? 6.4 : k < 6 ? 4.2 : 2.6); h.pos.set(l, 0, z); h.yaw = h.yawV = Math.PI; }); }
 function comecaF2(i = 0) { G.dlc = { f: 2, i, est: 'luta' }; G.passoX = passoF2; Som.musica('luta'); arruma2(i); for (let k = 0; k < i; k++) abrePorta(k, false); entraLuta('megafire'); comecaParte(i); }
 function abrePorta(k, ab) { const c = G.cena, g = c.portas[k], o = g.userData.o; g.userData.ab = ab ? 1 : 0; const i = c.obst.indexOf(o); if (ab && i >= 0) c.obst.splice(i, 1); if (!ab && i < 0) c.obst.push(o); if (ab) { Som.toca('expl', .5); Som.toca('ok'); treme(.25); } }
 const FALAS_C = [
   () => Falas.seq([['megafire', 'Ninguém fica preso hoje. Vamos!'], ['light', 'As celas dão no corredor. Fiquem juntos!']], 'c0'),
-  () => Falas.seq([['fernfire', 'O corredor é estreito. Eles vão vir em fila!'], ['moto', 'Fila? Para a minha moto isso é boliche!']], 'c1'),
+  () => Falas.seq([['fernfire', 'O corredor é estreito e está lotado de soldados!'], ['moto', 'Lotado? Para a minha moto isso é boliche!']], 'c1'),
   () => Falas.seq([['elastico', 'Eles descem pelas escadas! Olhem para cima!']], 'c2'),
-  () => Falas.seq([['mago', 'Depois desse portão fica a arena.'], ['elfo', 'E dois guardas de elite na frente dela.']], 'c3')
+  () => Falas.seq([['mago', 'Depois desse portão fica a arena.'], ['elfo', 'E três minichefes na frente dela.']], 'c3')
 ];
+const SOLD_P = 75, CHEFES_P = 3; // cada parte: todos de uma vez
 function comecaParte(i) {
-  const D = G.dlc, c = G.cena, p = PARTES[i]; if (i) abrePorta(i - 1, false); const fila = []; for (let k = 0; k < p.n; k++) { fila.push('imperio'); for (const e of p.el) if (k === Math.floor(p.n * e) - (e > .9 ? 3 : 0)) fila.push('elite'); }
-  Object.assign(D, { i, est: 'luta', fila, saiu: 0, mortos: 0, total: fila.length, esp: 1.2, txt: '', sil: rnd(12, 18) }); G.dif = p.dif; focaSol(0, (p.z0 + p.z1) / 2); { const F = c.fogos.filter(f => f.z < p.z0 && f.z > p.z1 && f.y > 2.6), a = F[Math.floor(F.length * .25)], b = F[Math.floor(F.length * .7)]; if (a) c.l1.position.set(a.x * .8, 3.6, a.z); if (b) c.l2.position.set(b.x * .8, 3.6, b.z); }
+  const D = G.dlc, c = G.cena, p = PARTES[i]; if (i) abrePorta(i - 1, false); if (!G.sold.some(s => s.espera && !s.morto)) formaParte(i); for (const s of G.sold) if (s.espera) { s.espera = 0; s.time = 'e'; s.passoP = passoInv; }
+  Object.assign(D, { i, est: 'luta', mortos: 0, total: SOLD_P + CHEFES_P, txt: '', sil: rnd(12, 18), vz: 0 }); G.dif = p.dif * [1, 1, .8, .62][nivel]; focaSol(0, (p.z0 + p.z1) / 2); { const F = c.fogos.filter(f => f.z < p.z0 && f.z > p.z1 && f.y > 2.6), a = F[Math.floor(F.length * .25)], b = F[Math.floor(F.length * .7)]; if (a) c.l1.position.set(a.x * .8, 3.6, a.z); if (b) c.l2.position.set(b.x * .8, 3.6, b.z); }
   G.her.forEach((h, k) => { if (h.pos.z > p.z0 - 1.1) { h.pos.set(((k % 5) - 2) * 1.1, h.prancha ? .4 : 0, p.z0 - 2 - (k % 3) * .9); h.vel.set(0, 0, 0); h.dash = null; if (h !== G.ctrl) FX.explosao(v3(h.pos.x, 1, h.pos.z), OURO, 1); } });
-  G.vil.nome = `Parte ${i + 1} de 4`; G.vil.max = D.total; $('#vNome').textContent = G.vil.nome; G.aviso = { t: 3, x: `${p.nome}: derrote os soldados do Imperador!` }; Som.toca('aviso'); depois(1.4, FALAS_C[i]);
+  G.vil.nome = `Parte ${i + 1} de 4`; G.vil.max = D.total; $('#vNome').textContent = G.vil.nome; G.aviso = { t: 3, x: `${p.nome}: ${SOLD_P} soldados e ${CHEFES_P} minichefes de uma vez!` }; Som.toca('aviso'); depois(1.4, FALAS_C[i]);
 }
-function nasce(sub, q, yaw) { const s = criaInv(sub, q, yaw); if (sub === 'elite') { s.elite = 1; s.nome = 'Guarda de elite'; FX.explosao(v3(q.x, q.y + 1, q.z), '#ff8a2a', 3); G.aviso = { t: 2.6, x: 'Guarda de elite!' }; Som.toca('trovao', .8); treme(.4); } else FX.fumaca(v3(q.x, q.y + .4, q.z), '#6a5440', 3, .8, .6); s.imp.copy(frente(s)).multiplyScalar(sub === 'elite' ? 6 : 10); s.ocup = .3; poe(s, 'inv', .3); G.dlc.saiu++; return s; }
-function soltaFila(D, cap, sai, dt) { D.esp -= dt; if (D.esp > 0 || !D.fila.length || contaE() >= cap) return; D.esp = .42; const sub = D.fila.shift(), u = G.ctrl || G.her[0], L = sai.filter(o => distXZ(o[0], u.pos) > 5), [q, a] = pick(L.length ? L : sai); nasce(sub, q.clone(), Math.abs(a) === 1 && D.f === 2 ? a * Math.PI / 2 : a + Math.PI); }
 const alvoPerto = () => { let al = null, m = 1e9; if (G.ctrl) for (const s of G.sold) if (s.time === 'e') { const d = distXZ(s.pos, G.ctrl.pos) - (s.elite ? 8 : 0); if (d < m) { m = d; al = s; } } return al; };
 function ataqueSilencioso() { // o Mago acende a flecha do Elfo e ela atravessa o corredor inteiro
   const m = G.her.find(h => h.id === 'mago' && !h.caido), e = G.her.find(h => h.id === 'elfo' && !h.caido), E = G.sold.filter(s => s.time === 'e' && !s.morto); if (!m || !e || E.length < 5) return false; const v3m = v3(); E.forEach(s => v3m.add(s.pos)); v3m.multiplyScalar(1 / E.length); Falas.diz('mago', 'Ataque silencioso.', { p: 3 }); anda(m, 'lancaD', .6); e.yaw = Math.atan2(v3m.x - e.pos.x, v3m.z - e.pos.z); anda(e, 'magia', 1); poe(e, 'inv', 1.2); FX.feixe(mao(m), mao(e, 'E'), '#ff8a2a', .09, .6); FX.esferaLuz(mao(e, 'E'), '#ff8a2a', 1.1, .7);
-  depois(.75, () => { if (e.caido) return; const o = mao(e, 'E'), d = v3(v3m.x - o.x, 0, v3m.z - o.z).normalize(); tiro(e, { de: o, dir: d, forma: 'flecha', cor: '#ff8a2a', k: 3, tam: .5, v: 60, r: 1.7, vida: 1.6, dmg: 260, atravessa: 1, fantasma: 1, emp: 6, rastro: .012, passo: b => { FX.aura(b.pos, '#ffb04a', .5, .5, .3, .5); FX.aura(b.pos, '#ff5a1e', .8, .4, .3, .6); } }); }); return true;
+  depois(.75, () => { if (e.caido) return; const o = mao(e, 'E'), d = v3(v3m.x - o.x, 0, v3m.z - o.z).normalize(); e.semMeio = G.t + 1.6; tiro(e, { de: o, dir: d, forma: 'flecha', cor: '#ff8a2a', k: 3, tam: .5, v: 60, r: 1.7, vida: 1.6, dmg: 260, atravessa: 1, fantasma: 1, emp: 6, rastro: .012, passo: b => { FX.aura(b.pos, '#ffb04a', .5, .5, .3, .5); FX.aura(b.pos, '#ff5a1e', .8, .4, .3, .6); } }); }); return true;
 }
 function passoF2(dt) {
   const D = G.dlc, c = G.cena; if (!D || D.f !== 2) return; const p = PARTES[D.i], mn = D.est === 'porta' ? (PARTES[D.i + 1] || p).z1 : p.z1; for (const u of G.us) if (!u.morto) u.pos.z = clamp(u.pos.z, mn + .8, p.z0 - .5);
-  if (!G.ativo) return; const v = contaE(); D.mortos = D.saiu - v; const al = alvoPerto(); if (al) G.vil.pos.copy(al.pos); else G.vil.pos.set(0, 0, p.z1);
-  if (D.est === 'luta') { soltaFila(D, p.cap, c.sai[D.i], dt); if ((D.sil -= dt) <= 0) D.sil = ataqueSilencioso() ? rnd(26, 34) : 2; G.vil.vida = D.total - D.mortos; const tx = `${p.nome}: ${D.mortos} de ${D.total}`; if (tx !== D.txt) { D.txt = tx; $('#vTit').textContent = tx; } if (!D.fila.length && !v) livreParte(); }
+  if (!G.ativo) return; const v = contaE(); D.mortos = D.total - v; const al = alvoPerto(); if (al) G.vil.pos.copy(al.pos); else G.vil.pos.set(0, 0, p.z1);
+  if (D.est === 'luta') { if ((D.vz -= dt) <= 0) { D.vz = .4; daVez(); } if ((D.sil -= dt) <= 0) D.sil = ataqueSilencioso() ? rnd(26, 34) : 2; G.vil.vida = D.total - D.mortos; const tx = `${p.nome}: ${D.mortos} de ${D.total}`; if (tx !== D.txt) { D.txt = tx; $('#vTit').textContent = tx; } if (!v) livreParte(); }
   else if (D.est === 'porta') { G.vil.vida = 0; if (Math.random() < dt * 10) FX.aura(v3(rnd(-2.2, 2.2), rnd(.2, 5), p.z1), OURO, .4, .2, .6, 1, .8); if (G.ctrl && !G.ctrl.caido && G.ctrl.pos.z < p.z1 - 1.6) comecaParte(D.i + 1); }
   else if (D.est === 'fim' && (D.esp -= dt) <= 0) { D.est = 'cine'; fimF2(); }
 }
 function levantaTodos(k) { G.proj.forEach(b => { if (b.time === 'e') b.fim = true; }); for (const h of G.her) { if (h.caido) { h.caido = false; h.lev = 0; h.vida = h.max * .6; poe(h, 'inv', 1.5); FX.explosao(h.pos, '#ffe08a', 1.4); } else cura(h, h.max * k); } }
-function livreParte() { const D = G.dlc; levantaTodos(.6); if (D.i === 3) { D.est = 'fim'; D.esp = 2.2; G.camLenta = 1.2; Som.musica(null); return; } D.est = 'porta'; abrePorta(D.i, true); G.aviso = { t: 4, x: 'O portão abriu! Siga em frente.' }; $('#vTit').textContent = 'Passe pelo portão'; }
+function livreParte() { const D = G.dlc; levantaTodos(.6); if (D.i === 3) { D.est = 'fim'; D.esp = 2.2; G.camLenta = 1.2; Som.musica(null); return; } D.est = 'porta'; formaParte(D.i + 1); abrePorta(D.i, true); G.aviso = { t: 4, x: 'O portão abriu! Siga em frente.' }; $('#vTit').textContent = 'Passe pelo portão'; }
 // ----- cutscenes da fase 2 -----
 const vaiAte = (u, p, k, a) => { u.pos.lerpVectors(a, p, k); u.vel.copy(p).sub(a).setY(0).normalize().multiplyScalar(k > 0 && k < 1 ? 6 : 0); };
 function atoresImp(L) { return L.map(([x, z, yaw]) => { const u = novoU({ id: 'ator', tipo: 'ator', time: 'e', pos: v3(x, 0, z), yaw, yawV: yaw, fixo: false }); poeRig(u, rigInv('imperio')); return u; }); }
@@ -130,7 +129,7 @@ function abreF2(depoisDe) {
   L.push({ d: 5, fov: 56, ini() { ini(Array.from({ length: 10 }, (_, i) => [(i % 2 ? 1 : -1) * 1.3, 30 - (i >> 1) * 2.2, 0])); abrePorta(0, true); Som.toca('trovao', .4); }, cam(t) { A.forEach((u, i) => { u.vel.set(0, 0, 3.2); u.pos.z = 30 - (i >> 1) * 2.2 + t * 15; }); const k = suave(t); olha(v3(lerp(3.4, 1.6, k), lerp(1, 2.2, k), lerp(38, 58, k)), v3(0, 1.4, lerp(24, 44, k))); } });
   L.push({ d: 3.4, fov: 52, ini() { ini([[-1.6, 58, 0], [.2, 57, 0], [1.8, 58.4, 0], [-3, 56, 0], [3.2, 56.6, 0]]); abrePorta(0, false); mt.fixo = true; Falas.mostra({ id: 'moto', texto: 'Sai da frente!', d: 60 }); Som.toca('trovao'); }, sai() { Falas.limpa(); mt.fixo = false; }, cam(t) { const k = Math.min(1, t * 1.25); mt.pos.set(0, 0, lerp(75, 53, k * k)); mt.vel.set(0, 0, -14 * k); mt.yaw = Math.PI; for (let i = 0; i < 2; i++) FX.aura(v3(rnd(-.2, .2), .2, mt.pos.z + .8), pick(['#ff7a1e', '#ffb04a']), .25, .5, 1.6, .7); A.forEach(u => { if (!u.vo && mt.pos.z < u.pos.z + 1.4) { u.vo = 1; u.vel.y = 7; u.dirV = v3(Math.sign(u.pos.x || 1) * rnd(2.5, 5), 0, -3); u.poseArma = 'ceu'; FX.explosao(centro(u), '#ff8a2a', 1.6); Som.toca('soco'); } if (u.vo) { u.pos.addScaledVector(u.dirV, .03); u.pos.x = clamp(u.pos.x, -8, 8); u.rig.g.rotation.z += .1; } }); olha(v3(4.6, 1, 60.5), v3(.2, 1.1, mt.pos.z)); } });
   L.push({ d: 3, fov: 46, ini() { ini([[2.4, 64.8, 0], [4.4, 65.2, 0], [-4, 61.4, 0], [-5.4, 63, 0]]); mt.pos.set(3.6, 0, 73); mt.vel.set(0, 0, 0); mt.yaw = Math.PI; }, cam(t) { if (t > .12 && !this.a) { this.a = 1; anda(ff, 'gancho', .5); depois(.2, () => { FX.explosao(centro(A[0]), '#ff7a1e', 2); A[0].vel.y = 8; Som.toca('soco'); treme(.3); }); } if (t > .42 && !this.b) { this.b = 1; anda(es, 'socoD', .5); es.yaw = es.yawV = Math.PI; estica(es, centro(A[2]), '#ff8a2a', 1.6, .6); depois(.25, () => { FX.explosao(centro(A[2]), '#ff7a1e', 1.6); A[2].vel.y = 7; Som.toca('soco'); }); } if (t > .66 && !this.c) { this.c = 1; anda(li, 'magia', .6); FX.feixe(mao(li), centro(A[1]), '#ff8a2a', .12, .4); FX.explosao(centro(A[1]), '#ff7a1e', 2); A[1].vel.y = 7; Som.toca('fogo', 2); } olha(v3(lerp(-6.6, -4.4, t), 1.9, lerp(66, 64.6, t)), v3(1, 1.2, 66)); } });
-  const f0 = fala(ef, 'elfo', 'Esses acabaram. Ainda faltam duzentos.'), i0 = f0.ini; f0.ini = () => { tiraAtores(); ef.yaw = 2.6; anda(ef, 'magia', .6); i0(); }; L.push(f0);
+  const f0 = fala(ef, 'elfo', 'Esses acabaram. Ainda faltam trezentos.'), i0 = f0.ini; f0.ini = () => { tiraAtores(); ef.yaw = 2.6; anda(ef, 'magia', .6); i0(); }; L.push(f0);
   const mf = H1('megafire'), mg = H1('mago'), olho = (a, b) => { a.yaw = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z); };
   const f1 = fala(mf, 'megafire', 'Quem são vocês? Por que todo mundo tem o meu relógio?'), i1 = f1.ini; f1.ini = () => { olho(mf, li); olho(li, mf); olho(mg, mf); i1(); }; L.push(f1, fala(li, 'light', 'A gente é você. Cada um de uma dimensão. Eu sou a Light!'));
   L.push(fala(mg, 'mago', 'O Imperador prendeu todos nós. Ele quer ser o único Mega Fire.'));

@@ -34,9 +34,17 @@ let LUGARES = null;
 function lugares() { // a formação: fileiras atrás do Imperador
   if (LUGARES) return LUGARES; const L = []; for (let z = -8.5; L.length < TROPA_N; z -= 1.22) for (let i = 0; i < 27 && L.length < TROPA_N; i++) { const x = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.22; if (Math.hypot(x, z) > RAIO_A - 1.2 || Math.hypot(Math.abs(x) - 17, z + 12) < 1.7) continue; L.push(v3(x + rnd(-.12, .12), 0, z + rnd(-.12, .12))); } return LUGARES = L;
 }
+function novoTropa(q) { const s = criaInv('imperio', q, 0, rigLeve()); s.tropa = 1; s.vez = 0; s.anel = rnd(3.4, 9); s.fas = rnd(TAU); s.lanc = Math.random() < .3; if (s.lanc) { s.escF = 0; s.rig.prop.escudo.visible = false; } s.yaw = s.yawV = 0; s.poseArma = s.escF > 0 ? 'guarda' : null; return s; }
+function formaParte(i) { // fase 2: soldados em formação e os minichefes na frente; esperam até a equipe passar pelo portão
+  const p = PARTES[i], ob = G.cena.obst, S = [], livre = (x, z) => !ob.some(o => o.h > .5 && (o.r ? Math.hypot(x - o.x, z - o.z) - o.r : Math.hypot(Math.max(0, Math.abs(x - o.x) - o.hx), Math.max(0, Math.abs(z - o.z) - o.hz))) < .8); let n = SOLD_P;
+  if (i === 2) for (let k = 0; k < 20; k++, n--) S.push(novoTropa(v3((k % 2 ? 1 : -1) * (8 + (k >> 1) % 2 * 1.5), 3.1, -18 - (k >> 2) * 2.6)));
+  for (let z = p.z0 - 17; n > 0 && z > p.z1 + 1.5; z -= 1.3) for (let k = 0; k < 9 && n > 0; k++) { const x = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 1.27; if (livre(x, z)) { S.push(novoTropa(v3(x + rnd(-.1, .1), 0, z + rnd(-.1, .1)))); n--; } }
+  for (let k = 0; k < CHEFES_P; k++) { const s = criaInv('elite', v3((k - 1) * 3.4, 0, p.z0 - 14.4), 0); s.elite = 1; s.nome = 'Minichefe'; s.tp = 2 + k * 1.3; S.push(s); }
+  for (const s of S) { s.espera = 1; s.time = 'n'; s.passoP = () => { }; }
+}
 function formaTropa(n) { // cria (ou arruma) os soldados que ainda faltam vencer
   let L = G.sold.filter(s => s.tropa && !s.morto); const P = lugares();
-  while (L.length < n) { const s = criaInv('imperio', v3(), 0, rigLeve()); s.tropa = 1; s.vez = 0; s.anel = rnd(3.4, 9); s.fas = rnd(TAU); s.lanc = Math.random() < .3; if (s.lanc) { s.escF = 0; s.rig.prop.escudo.visible = false; } L.push(s); }
+  while (L.length < n) L.push(novoTropa(v3()));
   L.forEach((s, i) => { s.pos.copy(P[i]); s.vel.set(0, 0, 0); s.yaw = s.yawV = 0; s.lug = P[i]; s.poseArma = s.escF > 0 ? 'guarda' : null; }); return L;
 }
 const _tM = new THREE.Matrix4(), _tQ = new THREE.Quaternion(), _tE = new THREE.Vector3(1, 1, 1), _tY = new THREE.Vector3(0, 1, 0), _tC = new THREE.Color(), _tP = new THREE.Vector3();
@@ -51,7 +59,7 @@ function passoTropa(dt) {
     const v = Math.hypot(s.vel.x, s.vel.z); s.fas = (s.fas || 0) + dt * (4.7 + v * .87); if (s.an && (s.an.t += dt) >= s.an.d) s.an = null;
     const k = s.an ? (s.an.k === 'lancaD' ? 13 : 10) + Math.min(2, s.an.t / s.an.d * 3 | 0) : v > .6 ? (s.fas / TAU % 1) * 8 | 0 : Math.sin(s.fas * .4) > 0 ? 8 : 9, P = R0.P[k];
     _tM.compose(s.pos, _tQ.setFromAxisAngle(_tY, s.yawV === undefined ? s.yaw : s.yawV), _tE); const f = s.pisca || 0; _tC.setRGB(1 + f * 2.2, 1 + f * .5, 1 + f * .4); const i = P[0].count++; P[0].setMatrixAt(i, _tM); P[0].setColorAt(i, _tC); if (s.escF > 0) { const j = P[1].count++; P[1].setMatrixAt(j, _tM); P[1].setColorAt(j, _tC); }
-    _tM.makeTranslation(s.pos.x, .055, s.pos.z); R0.sombra.setMatrixAt(q++, _tM);
+    _tM.makeTranslation(s.pos.x, s.pos.y > 1 && s.apoiado ? s.pos.y + .04 : .055, s.pos.z); R0.sombra.setMatrixAt(q++, _tM);
   }
   R0.sombra.count = q; R0.sombra.visible = q > 0; R0.sombra.instanceMatrix.needsUpdate = true; for (const p of R0.P) for (const m of p) { m.visible = m.count > 0; if (m.visible) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
 }
@@ -64,4 +72,4 @@ function marchaTropa(L, t, dur) { // entram correndo pelos portões e param em f
   for (const s of L) { if (!s.de) { const S = G.cena.sai.filter(o => o[0].z < 6).sort((a, b) => a[0].distanceTo(s.lug) - b[0].distanceTo(s.lug)); s.de = S[0][0].clone().add(v3(rnd(-1.2, 1.2), 0, rnd(-1.2, 1.2))); s.atr = rnd(0, .32); } const k = clamp((t - s.atr) / .62), d = _tP.copy(s.lug).sub(s.de), l = d.length(); s.pos.copy(s.de).addScaledVector(d, k); const an = k > 0 && k < 1; s.vel.copy(d).multiplyScalar(an ? 1 / (.62 * dur) : 0); s.yaw = an && l > .5 ? Math.atan2(d.x, d.z) : 0; }
 }
 const TROPA_AJ = { cheio: 5, resto: .22, bot: .12 }; // quantos soldados um golpe acerta com força total, quanto sobra para os outros e a força dos aliados
-function noMeio(de) { if (de.tpT !== G.t) { de.tpT = G.t; de.tpN = 0; } return (++de.tpN > TROPA_AJ.cheio ? TROPA_AJ.resto : 1) * (de === G.ctrl || de.dono === G.ctrl ? 1 : TROPA_AJ.bot); }
+function noMeio(de) { if (de.semMeio > G.t) return 1; if (de.tpT !== G.t) { de.tpT = G.t; de.tpN = 0; } return (++de.tpN > TROPA_AJ.cheio ? TROPA_AJ.resto : 1) * (de === G.ctrl || de.dono === G.ctrl ? 1 : TROPA_AJ.bot); }

@@ -7,7 +7,7 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+7.1;a
 vec2 h22(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
 float racha(vec2 p){p+=vec2(n2(p*2.3),n2(p*2.3+9.))*.5;vec2 i=floor(p),f=fract(p);float a=8.,b=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);float d=length(g+h22(i+g)-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}`;
 function matCena(piso = 0, forca = .5) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.userData.t = { value: 0 };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: THREE.DoubleSide }); m.userData.t = { value: 0 }; m.customProgramCacheKey = () => 'cena' + piso;
   m.onBeforeCompile = s => {
     s.uniforms.uT = m.userData.t; s.uniforms.uF = { value: forca }; s.defines = Object.assign(s.defines || {}, { PISO: piso });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 mat;varying vec3 vMt;varying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMt=mat;vWp=(modelMatrix*vec4(position,1.)).xyz;vWn=normalize(mat3(modelMatrix)*normal);');

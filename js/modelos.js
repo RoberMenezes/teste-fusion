@@ -575,6 +575,7 @@ function anima(u, dt) {
       const mira = -(u.pitch || 0), alvo = -Math.PI / 2 - mira * -1 * 0 + -(u.pitch || 0);
       const pa = u.poseArma || (at && at.k), pg = passo && ['cE', 'cD', 'pE', 'pD', 'fE', 'fD'].map(k => [k, P[k]]);
       if (pa === 'pistola') { s('aD', alvo, 0, .1); s('bD', -.06); s('aE', alvo + .2, -.75, 0); s('bE', -.35); s('tronco', 0, -.12); }
+      if (pa === 'arco') { s('aE', -1.5, .35, .12); s('bE', -.08); s('aD', -1.25, .55, -.75); s('bD', -1.95, 0, .35); s('tronco', .02, -.62); s('cabeca', -.03, .58); }
       if (pa === 'rifle') { s('aD', alvo + .25, .1, .05); s('bD', -.25); s('aE', alvo + .15, -.65, 0); s('bE', -.45); s('tronco', 0, -.25); s('cabeca', 0, .2); }
       if (pa === 'duas') { s('aD', alvo + .05, .12, 0); s('bD', -.1); s('aE', alvo + .05, -.12, 0); s('bE', -.1); }
       if (pa === 'escudo') { s('aE', alvo + .1, -.35, .1); s('aD', alvo + .1, .35, -.1); s('bE', -.35); s('bD', -.35); s('cE', -.45); s('cD', .35); s('pE', .6); s('pD', .4); hy -= .04; }

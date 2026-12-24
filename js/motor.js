@@ -25,10 +25,13 @@ function anda(u, k, d = .32) { // golpes seguidos viram uma sequência, em vez d
 function coice(u, k) { if (u && u.rig && u.rig.tipo === 'h') u.rcV = Math.max(u.rcV || 0, 55 * k); }
 function tranco(u, dx, dz, k) { const c = Math.cos(u.yaw || 0), s = Math.sin(u.yaw || 0), v = 24 * k; u.tzV = clamp((u.tzV || 0) + (dx * s + dz * c) * v, -26, 26); u.txV = clamp((u.txV || 0) + (dx * c - dz * s) * v, -26, 26); } // o corpo cede para o lado do golpe
 // dificuldade escolhida no menu: vida e dano dos inimigos
-const NIVEIS = [['Fácil', .75, .6, 'Os inimigos batem mais fraco e caem mais rápido.'], ['Normal', 1, 1, 'O desafio original.'], ['Difícil', 1.25, 1.4, 'Os inimigos têm mais vida e batem mais forte.'], ['Impossível', 1.5, 1.9, 'Cada golpe conta. Para quem já zerou o jogo.']];
+const NIVEIS = [['Fácil', .75, .6, 'Os inimigos batem mais fraco e caem mais rápido.'], ['Normal', 1, 1, 'O desafio original.'], ['Difícil', 1.25, 1.4, 'Os inimigos têm mais vida e batem mais forte.'], ['Impossível', 1.5, 1.9, 'Cada golpe conta, e os chefes ficam mais fortes conforme o nível da sua equipe.']];
 let nivel = 1; try { const n = parseInt(localStorage.getItem('testefusion_dificuldade'), 10); if (NIVEIS[n]) nivel = n; } catch (e) { }
+// No Impossível, os chefes crescem com o nível médio da equipe: 0 no nível 1, 1 no 50 e 2 no 75 (devagar no começo)
+const CHEFE = { vida: .75, dano: .75 };
+function forcaChefe(id) { if (nivel !== 3 || id === 'imperador' || !J.eq || !J.eq.length) return 0; return J.eq.reduce((s, h) => { const n = nvDe(h); return s + (n > NV_ARV ? 1 + (n - NV_ARV) / (NV_MAX - NV_ARV) : ((n - 1) / (NV_ARV - 1)) ** 2); }, 0) / J.eq.length; } // o Imperador fica de fora: já é duro até para o nível 75
 function novoU(o) {
-  if (o.time === 'e' && o.max && (o.tipo === 'vilao' || o.tipo === 'soldado')) { o.vida *= NIVEIS[nivel][1]; o.max *= NIVEIS[nivel][1]; }
+  if (o.time === 'e' && o.max && (o.tipo === 'vilao' || o.tipo === 'soldado')) { o.vida *= NIVEIS[nivel][1]; o.max *= NIVEIS[nivel][1]; if (o.tipo === 'vilao') { const k = forcaChefe(o.id); o.vida *= 1 + CHEFE.vida * k; o.max *= 1 + CHEFE.vida * k; o.forte = 1 + CHEFE.dano * k; } }
   const u = Object.assign({ pos: v3(), vel: v3(), yaw: 0, pitch: 0, r: .42, alt: 1.8, st: {}, mods: [], cd: { a: 0, e: 0, q: 0, c: 0, x: 0 }, mira: null, imp: v3(), semDano: 9, velB: 6.6, vida: 100, max: 100, ia: {} }, o); G.us.push(u); return u;
 }
 function poeRig(u, rig) { if (u.rig) { G.cenaR.remove(u.rig.g); solta(u.rig); } u.rig = rig; G.cenaR.add(rig.g); rig.g.position.copy(u.pos); rig.g.rotation.y = u.yaw; u.alt = (rig.tipo === 'drake' ? 2.1 : 1.8) * rig.esc; if (rig.prop.prancha) u.prancha = true; else u.prancha = false; }
@@ -54,7 +57,7 @@ function dano(alvo, v, de, o = {}) {
   if (!alvo || alvo.morto || alvo.caido || alvo.fora || alvo.some || alvo.st.inv > 0 || !G.ativo) return 0;
   const time = de ? de.time : 'e'; if (time === alvo.time) return 0; const cp = centro(alvo), op = o.o || (de && centro(de));
   if (alvo.time === 'h' && op && !o.fura) { const w = barreira(op, cp, 'e'); if (w) { bateBarr(w, v, cp); return 0; } }
-  if (de) { v *= val(de, 'dmg') * (de.time === 'h' ? arvDano(de) : 1); if (de.time === 'h' && de !== G.ctrl && de.tipo === 'heroi' && !o.bruto) v *= de.bot ? .42 : .62; if (de.time === 'e') v *= (G.dif || 1) * NIVEIS[nivel][2]; }
+  if (de) { v *= val(de, 'dmg') * (de.time === 'h' ? arvDano(de) : 1); if (de.time === 'h' && de !== G.ctrl && de.tipo === 'heroi' && !o.bruto) v *= de.bot ? .42 : .62; if (de.time === 'e') v *= (G.dif || 1) * NIVEIS[nivel][2] * (de.forte || 1); }
   if (alvo.bloq && time === 'h' && op && alvo.bloq(v, op)) return 0; // escudo dos cavaleiros
   if (alvo.st.vib > 0) v *= 1.6; // marca de vibranium da Shurick
   if (alvo.st.vuln > 0) v *= 1 + (alvo.st.vulnK || .05); v *= val(alvo, 'def') * (alvo.arv ? 1 - alvo.arv.def : 1);
